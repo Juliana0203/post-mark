@@ -61,7 +61,7 @@ const PassportRow = memo(function PassportRow({
             <View style={{ height: stampWidth * STAMP_ASPECT, width: stampWidth, transform: [{ rotate: `${(stamp.id.charCodeAt(0) % 5) - 2}deg` }] }}>
               <StickerDropView play={stamp.id === highlightId}>
                 <StampCard
-                  imageUri={stamp.imageUri}
+                  imageUri={stamp.thumbnailUri ?? stamp.imageUri}
                   country={stamp.location.country}
                   isoCountryCode={stamp.location.isoCountryCode}
                   width={stampWidth}

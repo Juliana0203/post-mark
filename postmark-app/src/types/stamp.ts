@@ -14,6 +14,8 @@ export interface StampItem {
   id: string;
   timestamp: string; // ISO String
   imageUri: string;
+  /** Miniatura ligera (≤400 px) para listados del pasaporte y pines del mapa. */
+  thumbnailUri?: string;
   location: StampLocation;
   isFavorite: boolean;
   /** Nota de viaje escrita en el dorso de la postal. */

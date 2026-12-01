@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PostmarkStyle, StampItem, StampPatch } from '../types/stamp';
 
 const STORAGE_KEY = '@postmark_stamps';
+const THUMBNAIL_WIDTH = 400;
 const VALID_STYLES = new Set<PostmarkStyle>(['classic', 'customs', 'airmail']);
 
 function newId(): string {
@@ -40,6 +42,7 @@ function isValidStampItem(value: unknown): value is StampItem {
   ) {
     return false;
   }
+  if (value.thumbnailUri !== undefined && typeof value.thumbnailUri !== 'string') return false;
   if (value.note !== undefined && typeof value.note !== 'string') return false;
   if (value.needsGeocoding !== undefined && typeof value.needsGeocoding !== 'boolean') return false;
   if (value.postmarkStyle !== undefined && !isValidPostmarkStyle(value.postmarkStyle)) return false;
@@ -54,6 +57,28 @@ function extractImageExtension(uri: string): string {
   if (dot <= 0) return 'jpg';
   const ext = fileName.slice(dot + 1).toLowerCase();
   return /^[a-z0-9]{1,5}$/.test(ext) ? ext : 'jpg';
+}
+
+/** Genera una miniatura JPEG ligera para evitar cargar fotos de cámara completas en listas y pines. */
+async function generateThumbnail(sourceUri: string, destination: string): Promise<string | undefined> {
+  try {
+    const context = ImageManipulator.manipulate(sourceUri);
+    try {
+      context.resize({ width: THUMBNAIL_WIDTH });
+      const rendered = await context.renderAsync();
+      try {
+        const saved = await rendered.saveAsync({ compress: 0.72, format: SaveFormat.JPEG });
+        await FileSystem.moveAsync({ from: saved.uri, to: destination });
+        return destination;
+      } finally {
+        rendered.release();
+      }
+    } finally {
+      context.release();
+    }
+  } catch {
+    return undefined;
+  }
 }
 
 // Las escrituras (leer-modificar-guardar) se encadenan para no pisarse entre sí.
@@ -92,11 +117,15 @@ export function saveStamp(stamp: Omit<StampItem, 'id'>): Promise<StampItem> {
     const destination = `${dir}${id}.${ext}`;
     await FileSystem.copyAsync({ from: stamp.imageUri, to: destination });
 
-    const item: StampItem = { ...stamp, id, imageUri: destination };
+    const thumbnailDestination = `${dir}${id}_thumb.jpg`;
+    const thumbnailUri = await generateThumbnail(destination, thumbnailDestination);
+
+    const item: StampItem = { ...stamp, id, imageUri: destination, thumbnailUri };
     try {
       await writeAll([item, ...(await readAll())]);
     } catch (error) {
       await FileSystem.deleteAsync(destination, { idempotent: true });
+      if (thumbnailUri) await FileSystem.deleteAsync(thumbnailUri, { idempotent: true });
       throw error;
     }
     return item;
@@ -115,6 +144,11 @@ export function deleteStamp(id: string): Promise<void> {
     const stamps = await readAll();
     const target = stamps.find((s) => s.id === id);
     await writeAll(stamps.filter((s) => s.id !== id));
-    if (target) await FileSystem.deleteAsync(target.imageUri, { idempotent: true }).catch(() => undefined);
+    if (target) {
+      await FileSystem.deleteAsync(target.imageUri, { idempotent: true }).catch(() => undefined);
+      if (target.thumbnailUri) {
+        await FileSystem.deleteAsync(target.thumbnailUri, { idempotent: true }).catch(() => undefined);
+      }
+    }
   });
 }
