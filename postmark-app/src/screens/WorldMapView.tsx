@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { COLORS, FONTS } from '../theme/tokens';
+import type { StampItem } from '../types/stamp';
 import { clusterStamps, MIN_CLUSTER_DELTA, type StampCluster } from '../utils/clusterStamps';
 import { hasRealCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
-import { COLORS, FONTS } from '../theme/tokens';
-import type { StampItem } from '../types/stamp';
 
 interface Props {
   stamps: StampItem[];
@@ -20,7 +20,7 @@ const PIN = 46;
 
 function StampPin({ stamp, selected, onPress }: { stamp: StampItem; selected: boolean; onPress: () => void }) {
   // Los marcadores se rasterizan: hay que dejar que la imagen cargue y luego congelar la vista.
-  const currentKey = String(selected);
+  const currentKey = `${stamp.thumbnailUri ?? stamp.imageUri}:${selected}`;
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const track = settledKey !== currentKey;
 
@@ -37,22 +37,34 @@ function StampPin({ stamp, selected, onPress }: { stamp: StampItem; selected: bo
       anchor={{ x: 0.5, y: 0.5 }}
     >
       <View style={[styles.pin, selected && styles.pinSelected]}>
-        <Image source={{ uri: stamp.imageUri }} style={styles.pinImage} onLoadEnd={() => setSettledKey(currentKey)} />
+        <Image
+          source={{ uri: stamp.thumbnailUri ?? stamp.imageUri }}
+          style={styles.pinImage}
+          onLoadEnd={() => setSettledKey(currentKey)}
+        />
       </View>
     </Marker>
   );
 }
 
 function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () => void }) {
-  const [settledKey, setSettledKey] = useState<string | null>(null);
-  const track = settledKey !== cluster.key;
-
-  useEffect(() => {
-    const t = setTimeout(() => setSettledKey(cluster.key), 700);
-    return () => clearTimeout(t);
-  }, [cluster.key]);
   const top = cluster.stamps[0];
   const below = cluster.stamps[1];
+  const expectedLoads = below ? 2 : 1;
+  const [loadState, setLoadState] = useState<{ key: string; count: number }>({ key: '', count: 0 });
+  const loadedForKey = loadState.key === cluster.key ? loadState.count : 0;
+  const track = loadedForKey < expectedLoads;
+
+  const markLoaded = useCallback(() => {
+    setLoadState((prev) =>
+      prev.key === cluster.key ? { key: cluster.key, count: prev.count + 1 } : { key: cluster.key, count: 1 },
+    );
+  }, [cluster.key]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoadState({ key: cluster.key, count: expectedLoads }), 700);
+    return () => clearTimeout(t);
+  }, [cluster.key, expectedLoads]);
 
   return (
     <Marker
@@ -64,10 +76,20 @@ function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () =
       <View style={styles.clusterBox}>
         <View style={[styles.pin, styles.stackBack, { transform: [{ rotate: '-9deg' }] }]} />
         <View style={[styles.pin, styles.stackBack, { transform: [{ rotate: '8deg' }] }]}>
-          {below ? <Image source={{ uri: below.imageUri }} style={styles.pinImage} /> : null}
+          {below ? (
+            <Image
+              source={{ uri: below.thumbnailUri ?? below.imageUri }}
+              style={styles.pinImage}
+              onLoadEnd={markLoaded}
+            />
+          ) : null}
         </View>
         <View style={styles.pin}>
-          <Image source={{ uri: top.imageUri }} style={styles.pinImage} onLoadEnd={() => setSettledKey(cluster.key)} />
+          <Image
+            source={{ uri: top.thumbnailUri ?? top.imageUri }}
+            style={styles.pinImage}
+            onLoadEnd={markLoaded}
+          />
         </View>
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{`x${cluster.stamps.length}`}</Text>
@@ -80,6 +102,7 @@ function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () =
 export function WorldMapView({ stamps, onOpen, onGoToCamera, pendingGeocodingCount = 0 }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const hasInitialFit = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lonDelta, setLonDelta] = useState(0.2);
   const located = useMemo(
@@ -123,7 +146,10 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera, pendingGeocodingCou
     );
   }, [located]);
 
-  useEffect(() => {
+  // Encuadra una sola vez al cargar el mapa; después preserva siempre el zoom del usuario.
+  const handleMapReady = useCallback(() => {
+    if (hasInitialFit.current) return;
+    hasInitialFit.current = true;
     fitAll();
   }, [fitAll]);
 
@@ -133,7 +159,7 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera, pendingGeocodingCou
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
-        onMapReady={fitAll}
+        onMapReady={handleMapReady}
         onPress={() => setSelectedId(null)}
         onRegionChangeComplete={(r) => setLonDelta(r.longitudeDelta)}
         showsUserLocation
@@ -173,9 +199,21 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera, pendingGeocodingCou
         </View>
       ) : null}
 
+      {located.length >= 2 ? (
+        <Pressable
+          style={[styles.fitButton, { bottom: bottom + (selected ? 190 : 96) }]}
+          onPress={fitAll}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Ver todos los recuerdos en el mapa"
+        >
+          <Ionicons name="scan-outline" size={20} color={COLORS.ink} />
+        </Pressable>
+      ) : null}
+
       {selected ? (
         <View style={[styles.sheet, { bottom: bottom + 100 }]}>
-          <Image source={{ uri: selected.imageUri }} style={styles.sheetImage} />
+          <Image source={{ uri: selected.thumbnailUri ?? selected.imageUri }} style={styles.sheetImage} />
           <View style={styles.sheetInfo}>
             <Text style={styles.sheetCity} numberOfLines={1}>{selected.location.placeName ?? selected.location.city}</Text>
             <Text style={styles.sheetMeta} numberOfLines={1}>{`${selected.location.city}, ${selected.location.country}`}</Text>
@@ -217,6 +255,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.overlayBanner, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8,
   },
   pendingPillText: { fontSize: 12, color: COLORS.inkSecondary },
+  fitButton: {
+    position: 'absolute', right: 16, width: 44, height: 44, borderRadius: 22,
+    backgroundColor: COLORS.overlayTabBar, alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5,
+  },
   sheet: {
     position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: COLORS.paper, borderRadius: 16, padding: 12,

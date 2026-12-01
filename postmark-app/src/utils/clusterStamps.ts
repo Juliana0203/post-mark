@@ -8,21 +8,33 @@ export interface StampCluster {
   stamps: StampItem[];
 }
 
-/** Por debajo de este zoom (grados de latitud visibles) ya no se agrupa: se muestran los sellos sueltos. */
+/** Por debajo de este zoom (grados visibles) ya no se agrupa: se muestran los sellos sueltos. */
 export const MIN_CLUSTER_DELTA = 0.002;
 /** Fracción del ancho visible dentro de la cual dos sellos se agrupan (~ tamaño de un pin en pantalla). */
 const CLUSTER_FRACTION = 0.1;
+const DEG_TO_RAD = Math.PI / 180;
 
-/** Agrupación voraz por cercanía en el plano lat/lon, proporcional al zoom actual. */
+/** Distancia equirectangular ajustada por cos(lat) para evitar distorsión en latitudes altas. */
+function angularDistance(latA: number, lonA: number, latB: number, lonB: number): number {
+  const cosLat = Math.cos(((latA + latB) * 0.5) * DEG_TO_RAD);
+  return Math.hypot(latA - latB, (lonA - lonB) * cosLat);
+}
+
+/** Agrupación voraz por cercanía ajustada por latitud, proporcional al zoom actual. */
 export function clusterStamps(stamps: StampItem[], longitudeDelta: number): StampCluster[] {
   if (longitudeDelta <= MIN_CLUSTER_DELTA) {
-    return stamps.map((s) => ({ key: s.id, latitude: s.location.latitude, longitude: s.location.longitude, stamps: [s] }));
+    return stamps.map((s) => ({
+      key: s.id,
+      latitude: s.location.latitude,
+      longitude: s.location.longitude,
+      stamps: [s],
+    }));
   }
   const threshold = longitudeDelta * CLUSTER_FRACTION;
   const groups: { lat: number; lon: number; stamps: StampItem[] }[] = [];
   for (const stamp of stamps) {
     const { latitude, longitude } = stamp.location;
-    const group = groups.find((g) => Math.hypot(g.lat - latitude, g.lon - longitude) <= threshold);
+    const group = groups.find((g) => angularDistance(g.lat, g.lon, latitude, longitude) <= threshold);
     if (group) {
       group.stamps.push(stamp);
       const n = group.stamps.length;
