@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Mask, Path, Rect, Text as SvgText, TextPath, Defs } from 'react-native-svg';
 import { COLORS, FONTS } from '../../theme/tokens';
@@ -34,7 +34,7 @@ function fit(text: string, max: number): string {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
-export function VintagePostmark({
+export const VintagePostmark = memo(function VintagePostmark({
   cityName,
   countryName,
   date,
@@ -43,10 +43,11 @@ export function VintagePostmark({
   size = 120,
   seed,
 }: Props) {
+  const uid = `pm${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
 
-  const { rotation, specks, scratches, uid } = useMemo(() => {
+  const { rotation, specks, scratches } = useMemo(() => {
     const rnd = seededRandom(hashString(key));
     const R = size / 2;
     const rot = -12 + rnd() * 24;
@@ -61,7 +62,7 @@ export function VintagePostmark({
       x2: rnd() * size * POSTMARK_ASPECT,
       y2: rnd() * size,
     }));
-    return { rotation: rot, specks: sp, scratches: sc, uid: `pm${hashString(key).toString(36)}` };
+    return { rotation: rot, specks: sp, scratches: sc };
   }, [key, size]);
 
   const W = size * POSTMARK_ASPECT;
@@ -126,4 +127,4 @@ export function VintagePostmark({
       </Svg>
     </View>
   );
-}
+});

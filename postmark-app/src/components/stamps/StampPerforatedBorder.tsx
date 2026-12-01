@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { memo, useId, useMemo, type ReactNode } from 'react';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path } from 'react-native-svg';
 import { COLORS } from '../../theme/tokens';
 
@@ -55,7 +55,7 @@ export function buildPerforatedPath(w: number, h: number, toothRadius: number, t
   return `${d}Z`;
 }
 
-export function StampPerforatedBorder({
+export const StampPerforatedBorder = memo(function StampPerforatedBorder({
   width,
   height,
   toothRadius = 4.5,
@@ -66,7 +66,10 @@ export function StampPerforatedBorder({
   children,
 }: Props) {
   const clipId = `perf${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const d = buildPerforatedPath(width, height, toothRadius, toothSpacing);
+  const d = useMemo(
+    () => buildPerforatedPath(width, height, toothRadius, toothSpacing),
+    [width, height, toothRadius, toothSpacing],
+  );
   const photo = photoRect ?? { x: 0, y: 0, width, height };
 
   return (
@@ -92,4 +95,4 @@ export function StampPerforatedBorder({
       {children}
     </Svg>
   );
-}
+});

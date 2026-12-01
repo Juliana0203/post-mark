@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Mask, Path, Polygon, Rect, Circle, Text as SvgText } from 'react-native-svg';
 import { formatPostalDate } from '../../utils/dateFormatter';
@@ -121,7 +121,8 @@ function fit(text: string, max: number): string {
 
 /** Puntos de desgaste deterministas para simular tinta de sello manual. */
 function useWear(key: string, w: number, h: number) {
-  return useMemo(() => {
+  const uid = `pv${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const pattern = useMemo(() => {
     const rnd = seededRandom(hashString(`wear${key}`));
     const specks = Array.from({ length: 60 }, () => ({
       x: rnd() * w,
@@ -137,9 +138,9 @@ function useWear(key: string, w: number, h: number) {
       // La tinta nunca se asienta pareja: cada tercio del sello tiene su propia opacidad.
       inkA: 0.6 + rnd() * 0.3,
       inkB: 0.5 + rnd() * 0.35,
-      uid: `pv${hashString(key).toString(36)}`,
     };
   }, [key, w, h]);
+  return { ...pattern, uid };
 }
 
 function WearMask({ id, w, h, wear }: { id: string; w: number; h: number; wear: ReturnType<typeof useWear> }) {
@@ -275,17 +276,17 @@ function AirMailPostmark({ cityName, date, size = 120, seed }: PostmarkProps) {
 }
 
 /** Matasellos en el estilo elegido. */
-export function VintagePostmarkVariant({ variant, ...props }: Props) {
+export const VintagePostmarkVariant = memo(function VintagePostmarkVariant({ variant, ...props }: Props) {
   if (variant === 'customs') return <CustomsPostmark {...props} />;
   if (variant === 'airmail') return <AirMailPostmark {...props} />;
   return <VintagePostmark {...props} />;
-}
+});
 
 /** Franjas Par Avion en los bordes superior e inferior de la postal. */
-export function AirMailBorder({ width, height }: { width: number; height: number }) {
+export const AirMailBorder = memo(function AirMailBorder({ width, height }: { width: number; height: number }) {
+  const uid = `air${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const band = Math.max(6, height * 0.045);
   const thick = Math.max(5, height * 0.035);
-  const uid = 'airborder';
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
@@ -302,7 +303,7 @@ export function AirMailBorder({ width, height }: { width: number; height: number
       </Svg>
     </View>
   );
-}
+});
 
 interface PickerProps {
   value: PostmarkStyle;

@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Rect, Text as SvgText } from 'react-native-svg';
 import { COLORS, FONTS } from '../../theme/tokens';
@@ -15,11 +16,14 @@ interface Props {
 
 export const STAMP_ASPECT = 1.32;
 
-export function StampCard({ imageUri, country, isoCountryCode, width, seed }: Props) {
+export const StampCard = memo(function StampCard({ imageUri, country, isoCountryCode, width, seed }: Props) {
   const height = width * STAMP_ASPECT;
   const margin = width * 0.1;
   const toothRadius = width * 0.026;
-  const photo = { x: margin, y: margin, width: width - margin * 2, height: width * 1.0 };
+  const photo = useMemo(
+    () => ({ x: margin, y: margin, width: width - margin * 2, height: width * 1.0 }),
+    [margin, width],
+  );
   const label = `POSTMARK • ${country.toUpperCase()}`;
   const value = getStampDenomination(isoCountryCode, seed ?? country);
   const fontSize = Math.min(width * 0.055, (width * 0.56) / (label.length * 0.62));
@@ -54,7 +58,7 @@ export function StampCard({ imageUri, country, isoCountryCode, width, seed }: Pr
       </StampPerforatedBorder>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   shadow: {

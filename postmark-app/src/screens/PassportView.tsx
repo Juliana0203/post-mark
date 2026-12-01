@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,9 +27,61 @@ interface Section {
   data: StampItem[][];
 }
 
+interface RowProps {
+  row: StampItem[];
+  cellWidth: number;
+  stampWidth: number;
+  highlightId?: string | null;
+  onOpen: (stamp: StampItem) => void;
+  onDeleteRequest: (stamp: StampItem) => void;
+}
+
 const COLUMNS = 2;
 const PAD = 20;
 const GAP = 18;
+
+const PassportRow = memo(function PassportRow({
+  row,
+  cellWidth,
+  stampWidth,
+  highlightId,
+  onOpen,
+  onDeleteRequest,
+}: RowProps) {
+  return (
+    <View style={styles.row}>
+      {row.map((stamp) => (
+        <Animated.View key={stamp.id} entering={FadeInDown.duration(260)} style={{ width: cellWidth, alignItems: 'center' }}>
+          <Pressable
+            onPress={() => onOpen(stamp)}
+            onLongPress={() => onDeleteRequest(stamp)}
+            style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
+            accessibilityLabel={`Abrir postal de ${stamp.location.city}`}
+          >
+            <View style={{ height: stampWidth * STAMP_ASPECT, width: stampWidth, transform: [{ rotate: `${(stamp.id.charCodeAt(0) % 5) - 2}deg` }] }}>
+              <StickerDropView play={stamp.id === highlightId}>
+                <StampCard
+                  imageUri={stamp.imageUri}
+                  country={stamp.location.country}
+                  isoCountryCode={stamp.location.isoCountryCode}
+                  width={stampWidth}
+                  seed={stamp.id}
+                />
+              </StickerDropView>
+              {stamp.isFavorite ? (
+                <View pointerEvents="none" style={styles.favBadge}>
+                  <Ionicons name="heart" size={11} color={COLORS.crimson} />
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+          <Text style={styles.city} numberOfLines={1}>{stamp.location.city}</Text>
+          <Text style={styles.date}>{formatPostalDate(stamp.timestamp)}</Text>
+        </Animated.View>
+      ))}
+    </View>
+  );
+});
 
 function buildSections(stamps: StampItem[]): Section[] {
   const groups = new Map<string, StampItem[]>();
@@ -68,11 +120,28 @@ export function PassportView({
   const cellWidth = (width - PAD * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
   const stampWidth = cellWidth * 0.86;
 
-  const confirmDelete = (stamp: StampItem) =>
-    Alert.alert('Eliminar estampilla', `¿Quitar el sello de ${stamp.location.city} de tu pasaporte?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => onDelete(stamp) },
-    ]);
+  const confirmDelete = useCallback(
+    (stamp: StampItem) =>
+      Alert.alert('Eliminar estampilla', `¿Quitar el sello de ${stamp.location.city} de tu pasaporte?`, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Eliminar', style: 'destructive', onPress: () => onDelete(stamp) },
+      ]),
+    [onDelete],
+  );
+
+  const renderRow = useCallback(
+    ({ item: row }: { item: StampItem[] }) => (
+      <PassportRow
+        row={row}
+        cellWidth={cellWidth}
+        stampWidth={stampWidth}
+        highlightId={highlightId}
+        onOpen={onOpen}
+        onDeleteRequest={confirmDelete}
+      />
+    ),
+    [cellWidth, stampWidth, highlightId, onOpen, confirmDelete],
+  );
 
   if (stamps.length === 0) {
     return (
@@ -94,6 +163,7 @@ export function PassportView({
         sections={sections}
         keyExtractor={(row) => row[0].id}
         stickySectionHeadersEnabled={false}
+        removeClippedSubviews
         contentContainerStyle={{ paddingTop: top + 16, paddingBottom: bottom + 120, paddingHorizontal: PAD }}
         ListHeaderComponent={
           <View style={styles.title}>
@@ -138,39 +208,7 @@ export function PassportView({
             <Text style={styles.sectionCount}>{String(section.count)}</Text>
           </View>
         )}
-        renderItem={({ item: row }) => (
-          <View style={styles.row}>
-            {row.map((stamp) => (
-              <Animated.View key={stamp.id} entering={FadeInDown.duration(260)} style={{ width: cellWidth, alignItems: 'center' }}>
-                <Pressable
-                  onPress={() => onOpen(stamp)}
-                  onLongPress={() => confirmDelete(stamp)}
-                  style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
-                  accessibilityLabel={`Abrir postal de ${stamp.location.city}`}
-                >
-                  <View style={{ height: stampWidth * STAMP_ASPECT, width: stampWidth, transform: [{ rotate: `${(stamp.id.charCodeAt(0) % 5) - 2}deg` }] }}>
-                    <StickerDropView play={stamp.id === highlightId}>
-                      <StampCard
-                        imageUri={stamp.imageUri}
-                        country={stamp.location.country}
-                        isoCountryCode={stamp.location.isoCountryCode}
-                        width={stampWidth}
-                        seed={stamp.id}
-                      />
-                    </StickerDropView>
-                    {stamp.isFavorite ? (
-                      <View pointerEvents="none" style={styles.favBadge}>
-                        <Ionicons name="heart" size={11} color={COLORS.crimson} />
-                      </View>
-                    ) : null}
-                  </View>
-                </Pressable>
-                <Text style={styles.city} numberOfLines={1}>{stamp.location.city}</Text>
-                <Text style={styles.date}>{formatPostalDate(stamp.timestamp)}</Text>
-              </Animated.View>
-            ))}
-          </View>
-        )}
+        renderItem={renderRow}
       />
     </View>
   );

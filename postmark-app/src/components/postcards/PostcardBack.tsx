@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { StampCard } from '../stamps/StampCard';
-import { AnimatedInkStamp } from '../stamps/AnimatedInkStamp';
-import { Caveat_500Medium } from '@expo-google-fonts/caveat';
-import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
-import { useFonts } from 'expo-font';
-import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
+import { useAppFonts } from '../../context/FontsContext';
 import { COLORS, FONTS } from '../../theme/tokens';
 import type { DraftStamp } from '../../types/stamp';
 import { postalCoordinates } from '../../utils/coordinateFormatter';
+import { AnimatedInkStamp } from '../stamps/AnimatedInkStamp';
+import { StampCard } from '../stamps/StampCard';
+import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
 import { POSTCARD_ASPECT } from './PostcardFront';
 
 interface Props {
@@ -23,7 +21,7 @@ interface Props {
 }
 
 export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable = true }: Props) {
-  const [fontsLoaded] = useFonts({ Caveat_500Medium, Marcellus_400Regular });
+  const fontsLoaded = useAppFonts();
   const propNote = stamp.note ?? '';
   const [draftNote, setDraftNote] = useState(propNote);
   const [prevPropNote, setPrevPropNote] = useState(propNote);
