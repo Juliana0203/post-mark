@@ -1,4 +1,4 @@
-﻿# 📮 PostMark
+# 📮 PostMark
 > *El pasaporte interactivo donde tus viajes se convierten en estampillas y postales vivas.*
 
 PostMark captura momentos de viaje en tiempo real y los transforma en **estampillas de colección** y **postales de doble cara**, certificadas con la geolocalización exacta del lugar y un matasellos vintage. Las creaciones se guardan en un **pasaporte digital**, se ubican en un **mapa de recuerdos** y se pueden **compartir** como imagen.
@@ -44,10 +44,13 @@ npx expo start
 
 Escanea el código QR con la cámara del iPhone y ábrelo con **Expo Go**. Concede los permisos de cámara, ubicación y (al guardar) fototeca.
 
-Comprobaciones útiles:
+Comprobaciones útiles (desde `postmark-app/`):
 
 ```bash
-npx tsc --noEmit                                   # tipado estricto
+npm run typecheck                                  # tipado estricto (tsc --noEmit)
+npm run lint                                       # ESLint (eslint-config-expo)
+npm test                                           # pruebas unitarias (jest-expo)
+npx expo-doctor                                    # valida dependencias y configuración SDK 57
 npx expo export --platform ios --output-dir /tmp/x # verifica que el bundle compila
 ```
 
@@ -55,45 +58,44 @@ npx expo export --platform ios --output-dir /tmp/x # verifica que el bundle comp
 
 ## 📱 Cómo se usa
 
-1. **Cámara:** apunta y pulsa el obturador (doble anillo). Vibra, toma la foto y obtiene la ubicación en ese instante. El encabezado muestra la ciudad actual en vivo y el número de sellos guardados.
-2. **Vista previa:** alterna entre **Estampilla** (foto perforada con su matasellos) y **Postal**. Pulsa **Coleccionar** para guardar o **Descartar** para volver. "Abrir visor interactivo" abre la postal en grande.
-3. **Pasaporte:** álbum agrupado por país. Toca un sello para abrir su postal; mantén pulsado para eliminarlo.
-4. **Mapa:** cada recuerdo es un pin con la miniatura de la foto. Al tocarlo aparece una tarjeta con lugar, fecha y el botón **Abrir**.
-5. **Visor de postal:** desliza para voltear, inclina el teléfono para ver el brillo, escribe una nota en el dorso, y usa **Compartir** o **Guardar en Fotos**.
+1. **Cámara:** apunta y pulsa el obturador (doble anillo). Vibra, toma la foto y obtiene la ubicación en ese instante. El encabezado muestra la ciudad actual en vivo (o `"Sin ubicación"` con acceso a Ajustes si se denegó el GPS) y el número de sellos guardados.
+2. **Vista previa:** alterna entre **Estampilla** (foto perforada con su matasellos y foil holográfico) y **Postal**. "Abrir visor interactivo" permite editar la nota, elegir estilo de matasellos o marcar favorito antes de pulsar **Coleccionar** (los cambios se conservan al guardar). **Descartar** limpia la foto temporal.
+3. **Pasaporte:** álbum agrupado por país con miniaturas ligeras (400 px), filtro **Favoritos**, indicador de sellos pendientes de conexión offline, toque para abrir postal y pulsación larga para eliminar.
+4. **Mapa:** cada recuerdo es un pin con miniatura; los pines cercanos se agrupan en pilas `xN` con distancia ajustada por `cos(lat)`. Incluye botón para re-encuadrar todos los recuerdos sin perder tu zoom al volver de una postal.
+5. **Visor de postal:** desliza para voltear, inclina el teléfono para ver el brillo, escribe una nota en el dorso, elige estilo de matasellos, marca como favorito y usa **Compartir** o **Guardar en Fotos**.
 
 ---
 
 ## 🧱 Fases en detalle
 
 ### Fase 1 — Captura y geolocalización
-- `CameraScreen` usa `CameraView` de `expo-camera`. Al disparar: háptico medio, `takePictureAsync({ quality: 0.85 })` y posición GPS en paralelo.
-- `locationService` pide permiso en tiempo de ejecución, lee la posición con precisión alta y resuelve lugar, ciudad, país y código ISO con `reverseGeocodeAsync`. Si falla la red, devuelve **"Ubicación Desconocida"** sin interrumpir el flujo y conserva las coordenadas.
-- Sin permiso de ubicación la captura continúa con coordenadas `0, 0`. El resto de la app trata ese valor como "sin ubicación": no muestra coordenadas falsas ni dibuja el pin en el mapa.
-- `storageService` copia la imagen al directorio de documentos y guarda el listado como JSON en AsyncStorage (`@postmark_stamps`).
+- `CameraScreen` usa `CameraView` de `expo-camera`, maneja permisos permanentemente denegados (`Linking.openSettings()`) y dispara foto (`quality: 0.85`) + GPS en paralelo.
+- `locationService` pide permiso en tiempo de ejecución, lee la posición con precisión alta y resuelve lugar, ciudad, país y código ISO con `reverseGeocodeAsync`. Distingue fallos de red (`needsGeocoding: true`) de ausencia permanente de dirección (`NoGeocodeResultsError`).
+- Sin permiso de ubicación la captura continúa con `EMPTY_LOCATION` (`0, 0`). El resto de la app trata ese valor como "sin ubicación": no muestra coordenadas falsas ni dibuja el pin en el mapa.
+- `storageService` copia la imagen a `documentDirectory/stamps/`, genera una miniatura JPEG de 400 px (`expo-image-manipulator`), valida registros en runtime al leer de AsyncStorage (`@postmark_stamps`) y serializa escrituras.
 
 ### Fase 2 — Motor gráfico (SVG)
-- **`StampPerforatedBorder`:** contorno rectangular con muescas semicirculares simétricas centradas en cada celda; recorta la foto con un `ClipPath`. Parámetros: `width`, `height`, `toothRadius` (4.5), `toothSpacing` (12), `fillColor` (`#FAF7F2`).
-- **`StampCard`:** estampilla montada con margen de papel, filete interior de 1 px y pie `POSTMARK • PAÍS` con una denominación ficticia estable. Todas las medidas derivan del ancho, así que escala igual en miniatura que en grande.
-- **`VintagePostmark`:** anillos punteados, ciudad y país en arco, coordenadas en arco inferior, fecha postal (`05 OCT 2026`) entre dos líneas y tres ondas de cancelación. El desgaste es una máscara de motas y arañazos. Rotación entre −12° y +12° y desgaste **deterministas** a partir de una semilla (`id` o fecha), para que el sello se vea igual cada vez.
-- **`PostcardFront` / `PostcardBack` / `PostcardCard`:** frente con marco blanco y destino en serif; dorso con división central, nota de viaje, líneas de dirección, estampilla inclinada y matasellos superpuesto.
+- **`StampPerforatedBorder`:** contorno rectangular memoizado con muescas semicirculares simétricas; recorta la foto con `ClipPath` (`useId()`).
+- **`StampCard`:** estampilla memoizada con margen de papel, filete interior de 1 px y pie `POSTMARK • PAÍS` con tarifa postal coherente según `isoCountryCode` (`utils/stampDenomination.ts`).
+- **`VintagePostmark` / `VintagePostmarkVariants`:** 3 estilos (*Clásico*, *Aduana* con códigos IATA conocidos en `utils/iataCode.ts`, y *Par Avion*) con desgaste determinista e IDs SVG únicos mediante `useId()`.
+- **`PostcardFront` / `PostcardBack` / `PostcardCard`:** frente con marco blanco y destino en serif; dorso con división central, nota de viaje sincronizada con el lienzo de exportación, líneas de dirección, estampilla inclinada y matasellos superpuesto.
 
 ### Fase 3 — Física, giroscopio y háptica
-- **`InteractivePostcard`:** `Gesture.Pan` + `Gesture.Tap` (Gesture Handler) y Reanimated. El arrastre sigue al dedo con resistencia; al soltar completa el giro si supera el 30 % del ancho o la velocidad horizontal es alta, con `withSpring({ damping: 14, stiffness: 90 })`. Usa `perspective: 1200` y `backfaceVisibility: 'hidden'`; el dorso no se ve en espejo.
-- **`useDeviceTilt`:** `DeviceMotion` a 16 ms, filtro de paso bajo + resorte. Expone `tiltX` (±6°), `tiltY` (±8°) y `glarePosition` (0–100). Se suscribe solo cuando la postal está activa y la app en primer plano.
+- **`InteractivePostcard`:** `Gesture.Pan` + `Gesture.Tap` memoizados (Gesture Handler) y Reanimated 4 (`perspective: 1200`, `backfaceVisibility: 'hidden'`).
+- **`useDeviceTilt`:** `DeviceMotion` a 60 Hz con filtro EMA directo (`MAX_TILT_X` ±6°, `MAX_TILT_Y` ±8°, `glarePosition` 0–100). Se suscribe solo cuando la postal está activa y la app en primer plano.
 - **`PostcardSheenOverlay`:** banda de luz `rgba(255,255,255,0.18)` que se mueve en sentido opuesto a la inclinación.
-- **`AnimatedInkStamp`:** el matasellos "cae" con escala 1.6 → 1 y un golpe háptico fuerte al tocar 1.0.
-- **Háptica:** ligera al cruzar los 90°, media al asentar la tarjeta, fuerte al estampar.
+- **`AnimatedInkStamp` / `StickerDropView`:** animaciones Reanimated con sonido + háptica al impactar (`soundService`).
 
-### Fase 4 — Pasaporte, mapa y navegación
-- **`storageService`:** `getAllStamps`, `getStampsByCountry`, `updateStampNote`, `updateStamp`, `deleteStamp` (borra también la foto). Las escrituras se encadenan para evitar condiciones de carrera.
-- **`PassportView`:** fondo `#F4EEDD`, secciones por país, cuadrícula de 2 columnas, estado vacío con botón para tomar la primera foto.
-- **`WorldMapView`:** `react-native-maps` (Apple Maps en iOS, sin clave). Se centra en la última ubicación y encuadra todos los pines. Los pines son miniaturas de la foto con marco.
-- **`MainNavigator`:** barra flotante con Cámara, Pasaporte y Mapa, `Haptics.selectionAsync()` al cambiar y fundido con Reanimated. Solo la pestaña activa está montada, lo que ahorra batería.
+### Fase 4 — Pasaporte, mapa y estado centralizado
+- **`StampsProvider` (`src/context/StampsContext.tsx`)** y **`FontsProvider` (`src/context/FontsContext.tsx`)**: estado en memoria sincronizado con `storageService` y `offlineQueueService` (sin lecturas redundantes de AsyncStorage al cambiar de pestaña) y carga única de fuentes en la raíz.
+- **`PassportView`:** fondo papel, secciones por país, filas memoizadas en 2 columnas, filtro de favoritos e insignia de sellos pendientes offline.
+- **`WorldMapView`:** `react-native-maps` con clusters ajustados por `cos(lat)`, encuadre inicial único (preserva el zoom del usuario) + botón flotante *Ver todos*.
+- **`MainNavigator`:** barra flotante con Cámara, Pasaporte y Mapa; solo la pestaña activa está montada.
 
 ### Fase 5 — Exportar y compartir
-- **`shareService`:** `captureViewAsImage` (PNG temporal con `react-native-view-shot`, ×3 sobre el tamaño lógico), `sharePostcardImage` (`expo-sharing`) y `saveToPhotoLibrary` (`expo-media-library`, solo permiso de escritura).
-- **`ExportPostcardCanvas`:** lienzo apaisado 700×340 (frente con estampilla + dorso con nota, matasellos y coordenadas) sobre papel `#FAF7EE`. Se monta fuera de pantalla en el visor.
-- **`PostcardActionsBar`:** botones **Compartir** y **Guardar en Fotos** con estado de carga, bloqueo de doble pulsación, aviso con acceso a Ajustes si se rechaza el permiso, y borrado del archivo temporal.
+- **`shareService`:** `captureViewAsImage` (PNG temporal ×3 con `react-native-view-shot`), `sharePostcardImage` (`expo-sharing`) y `saveToPhotoLibrary` (`expo-media-library`, solo permiso de escritura).
+- **`ExportPostcardCanvas`:** lienzo apaisado 700×340 montado bajo demanda únicamente durante la captura (`beforeCapture`/`afterCapture`), reflejando siempre la nota y estilo vigentes.
+- **`PostcardActionsBar`:** botones **Compartir** y **Guardar en Fotos** con estado de carga, bloqueo de doble pulsación, acceso a Ajustes si se rechaza el permiso y limpieza del PNG temporal.
 
 ---
 
@@ -101,14 +103,23 @@ npx expo export --platform ios --output-dir /tmp/x # verifica que el bundle comp
 
 ```text
 postmark-app/
-├── App.tsx                         # Raíz: GestureHandlerRootView + SafeAreaProvider + MainNavigator
-├── app.json                        # Permisos y plugins de Expo
+├── App.tsx                         # Raíz: GestureHandler + SafeArea + FontsProvider + StampsProvider
+├── app.json                        # Permisos y plugins de Expo SDK 57
+├── eslint.config.js                # Configuración plana de ESLint (eslint-config-expo)
 └── src/
-    ├── types/stamp.ts              # StampLocation, StampItem (StampRecord)
+    ├── constants/location.ts       # UNKNOWN_LOCATION, EMPTY_LOCATION
+    ├── theme/tokens.ts             # Paleta COLORS y tipografías multiplataforma FONTS
+    ├── types/stamp.ts              # StampLocation, StampItem, StampPatch, DraftStamp, PendingCapture, PostmarkStyle
+    ├── context/
+    │   ├── FontsContext.tsx        # Carga única de Caveat y Marcellus
+    │   └── StampsContext.tsx       # Estado global de estampillas + cola offline
     ├── services/
-    │   ├── locationService.ts      # Permisos, GPS, geocodificación inversa
-    │   ├── storageService.ts       # Imágenes + JSON en AsyncStorage (CRUD)
-    │   └── shareService.ts         # Captura PNG, compartir, guardar en Fotos
+    │   ├── locationService.ts      # Permisos, GPS, geocodificación inversa, NoGeocodeResultsError
+    │   ├── offlineQueueService.ts  # Cola offline con NetInfo
+    │   ├── storageService.ts       # Imágenes + miniaturas 400 px + AsyncStorage validado (CRUD)
+    │   ├── shareService.ts         # Captura PNG, compartir, guardar en Fotos
+    │   ├── soundService.ts         # Audio (expo-audio) + háptica
+    │   └── __tests__/              # Pruebas unitarias de servicios
     ├── hooks/useDeviceTilt.ts      # Inclinación suavizada del dispositivo
     ├── navigation/MainNavigator.tsx
     ├── screens/
@@ -118,26 +129,34 @@ postmark-app/
     │   └── PostcardViewerScreen.tsx
     ├── components/
     │   ├── CameraHeader.tsx, CaptureButton.tsx, StampPreviewModal.tsx
-    │   ├── stamps/    StampPerforatedBorder, StampCard, VintagePostmark, AnimatedInkStamp
+    │   ├── stamps/    StampPerforatedBorder, StampCard, VintagePostmark,
+    │   │              VintagePostmarkVariants, AnimatedInkStamp, HolographicShine, StickerDropView
     │   └── postcards/ PostcardFront, PostcardBack, PostcardCard, InteractivePostcard,
     │                  PostcardSheenOverlay, ExportPostcardCanvas, PostcardActionsBar
-    └── utils/  coordinateFormatter.ts, dateFormatter.ts, seededRandom.ts
+    └── utils/
+        ├── clusterStamps.ts, coordinateFormatter.ts, dateFormatter.ts
+        ├── iataCode.ts, seededRandom.ts, stampDenomination.ts
+        └── __tests__/              # Pruebas unitarias de utilidades
 ```
 
 ## 🧩 Modelo de datos
 
 ```ts
+type PostmarkStyle = 'classic' | 'customs' | 'airmail';
+
 interface StampLocation {
   latitude: number; longitude: number; altitude?: number | null;
   placeName?: string | null; city: string; country: string; isoCountryCode?: string | null;
 }
+
 interface StampItem {
-  id: string; timestamp: string /* ISO */; imageUri: string;
+  id: string; timestamp: string /* ISO */; imageUri: string; thumbnailUri?: string;
   location: StampLocation; isFavorite: boolean; note?: string;
+  needsGeocoding?: boolean; postmarkStyle?: PostmarkStyle;
 }
 ```
 
-Las fotos viven en `documentDirectory/stamps/<id>.<ext>` y el listado (más reciente primero) en AsyncStorage bajo `@postmark_stamps`. Todo es local: no hay servidor ni cuenta.
+Las fotos viven en `documentDirectory/stamps/<id>.<ext>` (con miniatura `<id>_thumb.jpg`) y el listado (más reciente primero) en AsyncStorage bajo `@postmark_stamps`. Todo es local: no hay servidor ni cuenta.
 
 ## 🔐 Permisos
 
@@ -149,27 +168,34 @@ Las fotos viven en `documentDirectory/stamps/<id>.<ext>` y el listado (más reci
 
 ## 📦 Tecnologías
 
-Expo SDK 57 · React Native 0.86 · TypeScript (`strict`) · `expo-camera` · `expo-location` · `expo-haptics` · `expo-file-system` · `expo-sensors` · `expo-linear-gradient` · `expo-sharing` · `expo-media-library` · `react-native-svg` · `react-native-reanimated` 4 + `react-native-worklets` · `react-native-gesture-handler` · `react-native-maps` · `react-native-view-shot` · `@react-native-async-storage/async-storage`.
+Expo SDK 57 · React Native 0.86 · React 19 · TypeScript (`strict`) · `expo-camera` · `expo-location` · `expo-haptics` · `expo-file-system` · `expo-image-manipulator` · `expo-audio` · `expo-font` · `expo-sensors` · `expo-linear-gradient` · `expo-sharing` · `expo-media-library` · `react-native-svg` · `react-native-reanimated` 4 + `react-native-worklets` · `react-native-gesture-handler` · `react-native-maps` · `react-native-view-shot` · `@react-native-async-storage/async-storage` · `@react-native-community/netinfo` · `jest-expo` · `eslint-config-expo`.
+
+## ✅ Checklist de validación en iPhone físico
+
+Antes de publicar o añadir features nuevas, verificar en un iPhone real con Expo Go o Development Build:
+
+- [ ] **Permisos:** aceptar y rechazar cámara/ubicación (confirmar que textos en español se leen sin caracteres corruptos y que el rechazo permanente abre Ajustes).
+- [ ] **Captura y vista previa:** tomar foto, abrir el visor interactivo desde la vista previa, escribir una nota, cambiar estilo a *Par Avion*, marcar favorito, cerrar visor y pulsar **Coleccionar** — verificar que todo se guarda y aparece la animación `StickerDropView` en el Pasaporte.
+- [ ] **Audio y háptica:** probar obturador, volteo de postal y golpe de sello con el interruptor físico de silencio activado (y sin pausar música en segundo plano).
+- [ ] **Física y brillo:** comprobar dirección natural del volteo 3D, inclinación 2.5D y reflejo `PostcardSheenOverlay` / `HolographicShine`.
+- [ ] **Exportación PNG:** editar una nota en una postal existente y pulsar **Compartir** y **Guardar en Fotos** — verificar que el PNG exportado incluye la nota recién escrita y el estilo de matasellos seleccionado sin artefactos SVG.
+- [ ] **Modo offline → online:** activar modo avión, tomar 1–2 fotos, comprobar la insignia de sellos pendientes, desactivar modo avión y verificar que ciudad/país se resuelven solos.
+- [ ] **Mapa y clusters:** acercar/alejar pines agrupados, abrir/cerrar una postal verificando que el zoom no se resetea y probar el botón flotante *Ver todos*.
 
 ## ⚠️ Limitaciones conocidas
 
-- Sin probar en dispositivo físico (ver nota de validación).
+- Sin probar todavía en dispositivo físico (ver checklist arriba).
 - El modo de mezcla `multiply` del matasellos no existe en React Native; se simula con opacidad.
-- El signo de los giros del gesto y del brillo del giroscopio puede requerir un ajuste tras la primera prueba.
-- Los pines del mapa muestran la foto, no el sello perforado completo.
+- El signo de los giros del gesto y del brillo del giroscopio puede requerir ajuste fino tras la primera prueba real.
+- Los pines del mapa muestran la miniatura con marco, no el borde perforado SVG completo.
 - No hay captura de micro-video ("Live Motion") en la versión Expo.
 - Guardar en Fotos desde Expo Go puede requerir un build de desarrollo si iOS restringe los permisos de fototeca.
 
 ---
 
-## 🍎 Prototipo nativo SwiftUI (`PostMark/`)
+## 🍎 Prototipo histórico SwiftUI (`PostMark/`)
 
-Implementación paralela en Swift 5.9+ / iOS 17+ con SwiftData, AVFoundation y CoreLocation. Incluye:
-
-- **Fase 1:** `CameraService` (foto + clip de micro-movimiento), `LocationManager` con `reverseGeocode`, `StampItem` (`@Model`), `StorageManager` y `CaptureScreen` con hoja de vista previa.
-- **Fase 2:** `StampBorderShape`, `PostmarkStampView` (Canvas), `CancellationLinesShape`, `StampThumbnailView` y las vistas de postal reversible, más extensiones (`Path+Arc`, `View+StampModifiers`, `Color+Hex`).
-
-Para abrirlo hace falta macOS con Xcode 15+: `open PostMark.xcodeproj`, elegir el equipo en *Signing & Capabilities* y ejecutar en un iPhone. No se pudo compilar en el entorno de desarrollo (Windows), por lo que su validación se limitó a revisión de código y comprobación de la estructura del proyecto.
+Implementación paralela inicial (archivada como referencia en Fases 1 y 2) en Swift 5.9+ / iOS 17+ con SwiftData, AVFoundation y CoreLocation. No ha recibido las actualizaciones de Fases 3–5 ni la refactorización de `postmark-app/`. Para abrirla se requiere macOS con Xcode 15+: `open PostMark.xcodeproj`.
 ## Remasterización sensorial
 
 - **HolographicShine**: foil dorado/tornasol sobre la estampilla (vista previa) que se desplaza y rota con la inclinación (`useDeviceTilt`).

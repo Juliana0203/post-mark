@@ -238,11 +238,13 @@ El objetivo es estabilizar bugs silenciosos, consolidar tipos/estado y eliminar 
 
 ---
 
-### Fase 4 — Pruebas automatizadas, validación en dispositivo y orden del repo (Prioridad P2 · ~1–2 días)
-1. **Pruebas unitarias mínimas** (Jest / `jest-expo`): cubrir `coordinateFormatter`, `dateFormatter`, `seededRandom`, `clusterStamps`, `fakeIataCode`, `storageService` y `offlineQueueService`.
-2. **Sesión de validación en iPhone físico (Expo Go / Dev Build)**:
-   - Verificar cámara, permisos, GPS offline → reconexión, dirección de giroscopio y brillo, audio con interruptor de silencio activado, exportación PNG (con nota editada y los 3 estilos de matasellos) y guardado en Fototeca.
-   - Evaluar migración fuera de `expo-file-system/legacy` y `expo-media-library/legacy`.
-3. **Gobernanza del repositorio**:
-   - Definir si `PostMark/` (SwiftUI) se archiva en una rama/carpeta histórica o se mantiene activo.
-   - Actualizar `postmark-app/AGENTS.md` y `README.md` para que coincidan con la navegación, scripts y estructura reales del proyecto.
+### Fase 4 — Pruebas automatizadas, validación en dispositivo y orden del repo (Prioridad P2 · ✅ Automatización y docs completadas; pendiente QA en iPhone físico)
+1. [x] **Pruebas unitarias (`jest-expo`)**: 8 suites y 25 tests en verde (`npm test`) cubriendo `coordinateFormatter`, `dateFormatter`, `seededRandom`, `stampDenomination`, `iataCode`, `clusterStamps`, `storageService` y `offlineQueueService`.
+2. [ ] **Sesión de validación en iPhone físico (Expo Go / Dev Build)**:
+   - Checklist paso a paso documentada en `README.md` (cámara, permisos, GPS offline → reconexión, giroscopio/brillo, audio en modo silencio, exportación PNG con nota editada, guardado en Fototeca y clusters en mapa).
+   - Evaluar migración fuera de `expo-file-system/legacy` y `expo-media-library/legacy` tras validar en dispositivo.
+3. [x] **Gobernanza del repositorio**:
+   - `PostMark/` (SwiftUI) documentado explícitamente en `README.md` como prototipo histórico de referencia (Fases 1–2).
+   - `postmark-app/AGENTS.md` y `README.md` actualizados para reflejar la navegación real (`MainNavigator.tsx`), proveedores (`StampsProvider`, `FontsProvider`), tokens, miniaturas y scripts (`typecheck`, `lint`, `test`).
+
+> **Criterio de salida (verificado en entorno de desarrollo):** `npm test` (25/25), `npm run typecheck`, `npm run lint`, `npx expo-doctor` (21/21) y `npx expo export --platform ios` en verde. Listo para prueba en dispositivo físico y desarrollo de nuevas features.
