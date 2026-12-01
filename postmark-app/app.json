@@ -9,22 +9,22 @@
     "ios": {
       "supportsTablet": false,
       "infoPlist": {
-        "NSCameraUsageDescription": "PostMark necesita acceso a tu cÃ¡mara para capturar los momentos que convertirÃ¡s en estampillas y postales de viaje.",
-        "NSLocationWhenInUseUsageDescription": "PostMark utiliza tu ubicaciÃ³n en tiempo real para certificar y registrar el lugar exacto en el matasellos de tu estampilla."
+        "NSCameraUsageDescription": "PostMark necesita acceso a tu cámara para capturar los momentos que convertirás en estampillas y postales de viaje.",
+        "NSLocationWhenInUseUsageDescription": "PostMark utiliza tu ubicación en tiempo real para certificar y registrar el lugar exacto en el matasellos de tu estampilla."
       }
     },
     "plugins": [
       [
         "expo-camera",
         {
-          "cameraPermission": "PostMark necesita acceso a tu cÃ¡mara para capturar los momentos que convertirÃ¡s en estampillas y postales de viaje.",
+          "cameraPermission": "PostMark necesita acceso a tu cámara para capturar los momentos que convertirás en estampillas y postales de viaje.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "PostMark utiliza tu ubicaciÃ³n en tiempo real para certificar y registrar el lugar exacto en el matasellos de tu estampilla."
+          "locationWhenInUsePermission": "PostMark utiliza tu ubicación en tiempo real para certificar y registrar el lugar exacto en el matasellos de tu estampilla."
         }
       ],
       "expo-sharing",
@@ -37,7 +37,8 @@
         }
       ],
       "expo-audio",
-      "expo-font"
+      "expo-font",
+      "expo-asset"
     ],
     "android": {
       "adaptiveIcon": {
