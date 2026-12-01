@@ -202,20 +202,20 @@ El objetivo es estabilizar bugs silenciosos, consolidar tipos/estado y eliminar 
 
 ---
 
-### Fase 2 — Cierre de flujos incompletos y consistencia UX (Prioridad P1 · ~2 días)
-1. **Corregir flujo de vista previa (`StampPreviewModal`)**:
-   - Propagar cambios de `note` y `postmarkStyle` realizados en el visor previo antes de pulsar **Coleccionar**.
-   - Resetear `mode` y `error` al abrir una nueva captura; limpiar foto temporal al pulsar **Descartar**.
-   - Pasar `editable={false}` a `PostcardCard` (o unificar `PostcardCard` con `InteractivePostcard`) y romper el import inverso `components -> screens` moviendo el visor o gestionándolo desde el nivel de navegación.
-2. **Permisos y estados vacíos reales**:
-   - En `CameraScreen`, detectar `canAskAgain === false` y ofrecer botón *"Abrir Ajustes"* (`Linking.openSettings()`).
-   - En `CameraHeader`, mostrar `"Sin ubicación"` si el permiso GPS fue denegado en vez de `"Localizando…"` infinito.
-3. **Resolver funcionalidades a medias**:
-   - Decidir sobre `isFavorite`: implementar botón de favorito en el visor + filtro en `PassportView`, o retirarlo temporalmente del modelo hasta planificar la feature.
-   - Decidir si mostrar una insignia discreta con `pendingGeocodingCount()` en `PassportView`/`WorldMapView` cuando existan sellos esperando red.
-   - Reemplazar o documentar explícitamente la estrategia de datos sintéticos (`DENOMINATIONS` por país/moneda ISO en `StampCard` y tabla básica o etiqueta más fiel para `fakeIataCode` en `CustomsPostmark`).
+### Fase 2 — Cierre de flujos incompletos y consistencia UX (Prioridad P1 · ✅ Completada)
+1. [x] **Corregir flujo de vista previa (`StampPreviewModal`)**:
+   - Propagados los cambios de `note`, `postmarkStyle` e `isFavorite` desde `PostcardViewerScreen` (`onDraftChange`) al borrador antes de pulsar **Coleccionar**.
+   - Estado reseteado automáticamente por captura (`StampPreviewContent` con `key`), foto temporal eliminada al descartar (`discardTempImage`).
+   - `PostcardCard` pasa `editable={false}` a `PostcardBack` y se rompió el import inverso `components -> screens` mediante `renderViewer` desde `CameraScreen`.
+2. [x] **Permisos y estados vacíos reales**:
+   - `CameraScreen` detecta `canAskAgain === false` y ofrece *"Abrir Ajustes"* (`Linking.openSettings()`).
+   - `CameraHeader` distingue `pending`/`granted`/`denied`, muestra `"Sin ubicación"` si el GPS fue denegado y permite abrir Ajustes al tocarlo.
+3. [x] **Resolver funcionalidades a medias y datos sintéticos**:
+   - UI completa de `isFavorite`: botón corazón con háptico en `PostcardViewerScreen`, insignia de favorito y filtro *"Favoritos (N)"* en `PassportView`.
+   - Indicador discreto de `pendingGeocodingCount` derivado en `StampsContext` y mostrado en `PassportView` y `WorldMapView`.
+   - Tarifas postales coherentes con el país (`src/utils/stampDenomination.ts` usando `isoCountryCode` con fallback neutro) y tabla de ciudades IATA conocidas + `'INT'` para ubicación desconocida en `VintagePostmarkVariants.tsx`.
 
-> **Criterio de salida:** ningún cambio del usuario se pierde silenciosamente en ningún flujo; sin dead code ni exports huérfanos.
+> **Criterio de salida (verificado):** ninguna edición se pierde en el flujo de captura/vista previa, permisos permanentes dirigidos a Ajustes, `npm run typecheck`, `npm run lint` y `npx expo export --platform ios` en verde.
 
 ---
 
