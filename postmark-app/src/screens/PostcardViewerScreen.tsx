@@ -20,7 +20,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export function PostcardViewerScreen({ stamp, onClose }: Props) {
   const { width } = useWindowDimensions();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const postcard = useRef<InteractivePostcardHandle>(null);
   const exportRef = useRef<View>(null);
   const [note, setNote] = useState(stamp.note ?? '');
@@ -63,32 +63,34 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
   }, []);
 
   const currentStamp = { ...stamp, note, postmarkStyle };
+  const cardWidth = Math.min(width * 0.92, 460);
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Pressable style={styles.close} onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar visor">
-        <Ionicons name="close" size={22} color="#F2EDE3" />
-      </Pressable>
+      <View style={[styles.topBar, { paddingTop: top + 12 }]}>
+        <Pressable style={styles.close} onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar visor">
+          <Ionicons name="close" size={22} color="#F2EDE3" />
+        </Pressable>
+      </View>
 
       <View style={styles.stage}>
         <InteractivePostcard
           ref={postcard}
           stamp={currentStamp}
-          width={width * 0.92}
+          width={cardWidth}
           tapToFlip={false}
           onNoteCommit={onNoteCommit}
         />
-      </View>
-
-      <View style={[styles.styleRow, { bottom: bottom + 250 }]}>
         <PostmarkStylePicker value={postmarkStyle} onChange={onStyleChange} />
       </View>
 
-      <Pressable style={styles.flip} onPress={() => postcard.current?.flip()} accessibilityLabel="Voltear postal">
-        <Ionicons name="sync-outline" size={26} color="#F2EDE3" />
-      </Pressable>
+      <View style={[styles.footer, { paddingBottom: bottom + 16 }]}>
+        <View style={styles.flipRow}>
+          <Pressable style={styles.flip} onPress={() => postcard.current?.flip()} accessibilityLabel="Voltear postal">
+            <Ionicons name="sync-outline" size={24} color="#F2EDE3" />
+          </Pressable>
+        </View>
 
-      <View style={[styles.actions, { bottom: bottom + 64 }]}>
         <PostcardActionsBar
           captureTarget={exportRef}
           size={{ width: EXPORT_WIDTH, height: EXPORT_HEIGHT }}
@@ -96,14 +98,14 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
           afterCapture={afterCapture}
           onToast={setToast}
         />
-      </View>
 
-      <View style={[styles.pill, { bottom: bottom + 20 }]}>
-        <Text style={styles.pillText}>Inclina tu teléfono para explorar el brillo • Desliza para voltear</Text>
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>Inclina tu teléfono para explorar el brillo • Desliza para voltear</Text>
+        </View>
       </View>
 
       {toast ? (
-        <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.toast, { bottom: bottom + 120 }]}>
+        <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.toast, { bottom: bottom + 116 }]}>
           <Text style={styles.toastText}>{toast}</Text>
         </Animated.View>
       ) : null}
@@ -120,20 +122,21 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#141312' },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topBar: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
   close: {
-    position: 'absolute', top: 16, left: 16, width: 40, height: 40, borderRadius: 20,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(242,237,227,0.12)', zIndex: 2,
+    width: 40, height: 40, borderRadius: 20,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(242,237,227,0.12)',
   },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingVertical: 12 },
+  footer: { paddingHorizontal: 16, gap: 14, alignItems: 'center' },
+  flipRow: { width: '100%', alignItems: 'flex-end', paddingHorizontal: 4 },
   flip: {
-    position: 'absolute', right: 20, bottom: 190, width: 54, height: 54, borderRadius: 27,
+    width: 50, height: 50, borderRadius: 25,
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(242,237,227,0.14)',
   },
-  styleRow: { position: 'absolute', left: 0, right: 0 },
-  actions: { position: 'absolute', left: 0, right: 0 },
   pill: {
-    position: 'absolute', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 16, backgroundColor: 'rgba(242,237,227,0.1)', maxWidth: '92%',
+    paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 16, backgroundColor: 'rgba(242,237,227,0.1)', maxWidth: '96%',
   },
   pillText: { color: '#CFC8BA', fontSize: 11, textAlign: 'center' },
   toast: {
@@ -143,5 +146,3 @@ const styles = StyleSheet.create({
   toastText: { color: '#1F1F1F', fontWeight: '600', fontSize: 13 },
   offscreen: { position: 'absolute', left: -5000, top: 0 },
 });
-
-
