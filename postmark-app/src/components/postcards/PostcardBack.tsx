@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppFonts } from '../../context/FontsContext';
 import type { DeviceTilt } from '../../hooks/useDeviceTilt';
+import { formatWeatherTag } from '../../services/weatherService';
 import { COLORS, FONTS } from '../../theme/tokens';
 import type { DraftStamp } from '../../types/stamp';
 import { postalCoordinates } from '../../utils/coordinateFormatter';
@@ -99,6 +100,11 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
         <View style={styles.addressBlock}>
           {[0, 1, 2].map((i) => (
             <View key={i} style={[styles.line, { height: width * 0.07 }]}>
+              {i === 1 && stamp.weather ? (
+                <Text style={[styles.weather, { fontSize: width * 0.025 }]} numberOfLines={1}>
+                  {formatWeatherTag(stamp.weather)}
+                </Text>
+              ) : null}
               {i === 2 ? (
                 <Text style={[styles.coords, { fontSize: width * 0.026 }]} numberOfLines={1}>
                   {postalCoordinates(location.latitude, location.longitude)}
@@ -115,6 +121,7 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
             countryName: location.country,
             date: stamp.timestamp,
             coordinatesText: postalCoordinates(location.latitude, location.longitude),
+            weather: stamp.weather,
             size: postmarkSize,
             seed,
           };
@@ -144,8 +151,6 @@ const styles = StyleSheet.create({
   right: { flex: 1, paddingLeft: 10, justifyContent: 'space-between' },
   addressBlock: { gap: 4 },
   line: { borderBottomWidth: 1, borderBottomColor: COLORS.inkMuted, borderStyle: 'dotted', justifyContent: 'flex-end' },
+  weather: { color: COLORS.inkPostmark, fontFamily: FONTS.mono, letterSpacing: 1, opacity: 0.8 },
   coords: { color: COLORS.inkSecondary, fontFamily: FONTS.mono, letterSpacing: 1 },
 });
-
-
-

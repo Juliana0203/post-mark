@@ -9,6 +9,7 @@ import { EMPTY_LOCATION } from '../constants/location';
 import { useStamps } from '../context/StampsContext';
 import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } from '../services/locationService';
 import { playShutterClick, preloadSounds } from '../services/soundService';
+import { fetchCurrentWeather } from '../services/weatherService';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem } from '../types/stamp';
 import { PostcardViewerScreen } from './PostcardViewerScreen';
@@ -20,6 +21,7 @@ interface Props {
 
 export function CameraScreen({ onCollected }: Props) {
   const cameraRef = useRef<CameraView>(null);
+  const mountedRef = useRef(true);
   const { stamps } = useStamps();
   const [permission, requestPermission] = useCameraPermissions();
   const [locationStatus, setLocationStatus] = useState<LocationPermissionStatus>('pending');
@@ -28,6 +30,13 @@ export function CameraScreen({ onCollected }: Props) {
   const [capturing, setCapturing] = useState(false);
   const [pending, setPending] = useState<PendingCapture | null>(null);
   const locationGranted = locationStatus === 'granted';
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     preloadSounds();
@@ -88,12 +97,21 @@ export function CameraScreen({ onCollected }: Props) {
         resolvedLocation = place;
         needsGeocoding = pendingGeocode;
       }
+      const timestamp = new Date().toISOString();
       setPending({
         imageUri: photo.uri,
-        timestamp: new Date().toISOString(),
+        timestamp,
         needsGeocoding,
         location: resolvedLocation,
       });
+
+      // Consulta el clima en segundo plano sin bloquear el revelado ni el guardado offline.
+      if (location) {
+        void fetchCurrentWeather(resolvedLocation.latitude, resolvedLocation.longitude).then((weather) => {
+          if (!weather || !mountedRef.current) return;
+          setPending((prev) => (prev && prev.timestamp === timestamp ? { ...prev, weather } : prev));
+        });
+      }
     } catch {
       Alert.alert('Error', 'No se pudo capturar la foto.');
     } finally {

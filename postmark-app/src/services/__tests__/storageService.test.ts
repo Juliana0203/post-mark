@@ -88,6 +88,7 @@ describe('storageService', () => {
           timestamp: '2026-10-05T12:00:00.000Z',
           imageUri: 'file:///docs/stamps/valid-1.jpg',
           isFavorite: true,
+          weather: { temp: 19, label: 'Despejado', code: 0 },
           location: { latitude: 40.4, longitude: -3.7, city: 'Madrid', country: 'España' },
         },
         {
@@ -98,12 +99,21 @@ describe('storageService', () => {
           postmarkStyle: 'invalid-style',
           location: { latitude: 40.4, longitude: -3.7, city: 'Madrid', country: 'España' },
         },
+        {
+          id: 'bad-weather',
+          timestamp: '2026-10-05T12:00:00.000Z',
+          imageUri: 'file:///docs/stamps/bad-w.jpg',
+          isFavorite: false,
+          weather: { temp: 'warm', label: 'Soleado', code: 1 },
+          location: { latitude: 40.4, longitude: -3.7, city: 'Madrid', country: 'España' },
+        },
       ]),
     );
 
     const all = await getAllStamps();
     expect(all).toHaveLength(1);
     expect(all[0].id).toBe('valid-1');
+    expect(all[0].weather).toEqual({ temp: 19, label: 'Despejado', code: 0 });
   });
 
   it('hace rollback de imagen y miniatura si falla AsyncStorage.setItem', async () => {

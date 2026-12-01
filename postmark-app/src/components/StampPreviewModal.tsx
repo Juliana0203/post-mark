@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStamps } from '../context/StampsContext';
 import { discardTempImage } from '../services/shareService';
+import { formatWeatherTag } from '../services/weatherService';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { DraftStamp, PendingCapture, PostmarkStyle, StampItem, StampPatch } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
@@ -125,6 +126,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
                 countryName={loc.country}
                 date={capture.timestamp}
                 coordinatesText={coordinates}
+                weather={capture.weather}
                 size={postmarkSize}
                 seed={seed}
               />
@@ -145,6 +147,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
       <View style={styles.label}>
         <Text style={styles.destination} numberOfLines={1}>{destination}</Text>
         <Text style={styles.meta}>{formatPostalDate(capture.timestamp)} · {coordinates}</Text>
+        {capture.weather ? <Text style={styles.weatherMeta}>{formatWeatherTag(capture.weather)}</Text> : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={styles.actions}>
@@ -195,6 +198,14 @@ const styles = StyleSheet.create({
   label: { marginTop: 20, alignItems: 'center', gap: 2 },
   destination: { fontFamily: FONTS.serif, fontSize: 20, fontWeight: '600', color: COLORS.ink },
   meta: { fontSize: 12, letterSpacing: 1.2, color: COLORS.inkBody },
+  weatherMeta: {
+    marginTop: 3,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    color: COLORS.inkPostmark,
+    opacity: 0.82,
+  },
   error: { color: COLORS.crimson, marginTop: 16, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 32 },
   button: {

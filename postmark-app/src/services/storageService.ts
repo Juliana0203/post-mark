@@ -19,6 +19,17 @@ function isValidPostmarkStyle(value: unknown): value is PostmarkStyle {
   return typeof value === 'string' && VALID_STYLES.has(value as PostmarkStyle);
 }
 
+function isValidWeather(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.temp === 'number' &&
+    Number.isFinite(value.temp) &&
+    typeof value.label === 'string' &&
+    typeof value.code === 'number' &&
+    Number.isFinite(value.code)
+  );
+}
+
 /** Valida en runtime un registro leído desde AsyncStorage para tolerar datos corruptos o antiguos. */
 function isValidStampItem(value: unknown): value is StampItem {
   if (!isRecord(value)) return false;
@@ -46,6 +57,7 @@ function isValidStampItem(value: unknown): value is StampItem {
   if (value.note !== undefined && typeof value.note !== 'string') return false;
   if (value.needsGeocoding !== undefined && typeof value.needsGeocoding !== 'boolean') return false;
   if (value.postmarkStyle !== undefined && !isValidPostmarkStyle(value.postmarkStyle)) return false;
+  if (value.weather !== undefined && !isValidWeather(value.weather)) return false;
   return true;
 }
 

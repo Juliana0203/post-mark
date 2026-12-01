@@ -1,11 +1,12 @@
 import { memo, useId, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Mask, Path, Polygon, Rect, Circle, Text as SvgText } from 'react-native-svg';
+import { formatWeatherPostmark } from '../../services/weatherService';
+import { COLORS, FONTS } from '../../theme/tokens';
+import type { PostmarkStyle, StampWeather } from '../../types/stamp';
 import { formatPostalDate } from '../../utils/dateFormatter';
 import { fakeIataCode } from '../../utils/iataCode';
 import { hashString, seededRandom } from '../../utils/seededRandom';
-import { COLORS } from '../../theme/tokens';
-import type { PostmarkStyle } from '../../types/stamp';
 import { VintagePostmark } from './VintagePostmark';
 
 export { fakeIataCode };
@@ -25,6 +26,7 @@ export interface PostmarkProps {
   countryName?: string;
   date: string | Date;
   coordinatesText: string;
+  weather?: StampWeather;
   size?: number;
   seed?: string;
 }
@@ -95,7 +97,7 @@ function Stripes({ x, y, w, h, band }: { x: number; y: number; w: number; h: num
   );
 }
 
-function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: PostmarkProps) {
+function CustomsPostmark({ cityName, countryName, date, weather, size = 120, seed }: PostmarkProps) {
   const color = COLORS.inkCustoms;
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
@@ -118,6 +120,7 @@ function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: Post
       .map((p) => p.join(','))
       .join(' ');
   const code = fakeIataCode(cityName);
+  const weatherText = weather ? fit(formatWeatherPostmark(weather), 22) : null;
 
   return (
     <View pointerEvents="none" style={{ width: W, height: H, transform: [{ rotate: `${wear.rotation.toFixed(1)}deg` }] }}>
@@ -129,20 +132,64 @@ function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: Post
           <G opacity={wear.inkA}>
             <Polygon points={oct(H * 0.02)} fill="none" stroke={color} strokeWidth={H * 0.04} strokeLinejoin="round" />
             <Polygon points={oct(H * 0.09)} fill="none" stroke={color} strokeWidth={H * 0.018} strokeLinejoin="round" />
-            <SvgText x={W / 2} y={H * 0.27} fill={color} fontSize={H * 0.1} fontWeight="bold" textAnchor="middle" letterSpacing={H * 0.012}>
+            <SvgText x={W / 2} y={H * 0.26} fill={color} fontSize={H * 0.1} fontWeight="bold" textAnchor="middle" letterSpacing={H * 0.012}>
               {'ADUANA · CUSTOMS'}
             </SvgText>
           </G>
           <G opacity={wear.inkB}>
             <Line x1={W * 0.16} y1={H * 0.31} x2={W * 0.84} y2={H * 0.31} stroke={color} strokeWidth={H * 0.02} />
-            <SvgText x={W / 2} y={H * 0.63} fill={color} fontSize={H * 0.3} fontWeight="900" textAnchor="middle" letterSpacing={H * 0.03}>
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.56 : H * 0.63}
+              fill={color}
+              fontSize={weatherText ? H * 0.25 : H * 0.3}
+              fontWeight="900"
+              textAnchor="middle"
+              letterSpacing={H * 0.03}
+            >
               {code}
             </SvgText>
-            <Line x1={W * 0.16} y1={H * 0.69} x2={W * 0.84} y2={H * 0.69} stroke={color} strokeWidth={H * 0.02} />
-            <SvgText x={W / 2} y={H * 0.8} fill={color} fontSize={H * 0.1} fontWeight="bold" textAnchor="middle">
+            <Line
+              x1={W * 0.16}
+              y1={weatherText ? H * 0.62 : H * 0.69}
+              x2={W * 0.84}
+              y2={weatherText ? H * 0.62 : H * 0.69}
+              stroke={color}
+              strokeWidth={H * 0.02}
+            />
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.72 : H * 0.8}
+              fill={color}
+              fontSize={weatherText ? H * 0.09 : H * 0.1}
+              fontWeight="bold"
+              fontFamily={FONTS.mono}
+              textAnchor="middle"
+            >
               {dateText}
             </SvgText>
-            <SvgText x={W / 2} y={H * 0.9} fill={color} fontSize={H * 0.075} textAnchor="middle" letterSpacing={H * 0.008}>
+            {weatherText ? (
+              <SvgText
+                x={W / 2}
+                y={H * 0.81}
+                fill={color}
+                fontSize={H * 0.075}
+                fontWeight="bold"
+                fontFamily={FONTS.mono}
+                textAnchor="middle"
+                letterSpacing={H * 0.008}
+              >
+                {weatherText}
+              </SvgText>
+            ) : null}
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.89 : H * 0.9}
+              fill={color}
+              fontSize={weatherText ? H * 0.068 : H * 0.075}
+              textAnchor="middle"
+              letterSpacing={H * 0.008}
+            >
               {fit(countryName ? `${cityName} · ${countryName}` : cityName, 26)}
             </SvgText>
           </G>
@@ -152,7 +199,7 @@ function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: Post
   );
 }
 
-function AirMailPostmark({ cityName, date, size = 120, seed }: PostmarkProps) {
+function AirMailPostmark({ cityName, date, weather, size = 120, seed }: PostmarkProps) {
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
   const W = size * 1.5;
@@ -164,6 +211,8 @@ function AirMailPostmark({ cityName, date, size = 120, seed }: PostmarkProps) {
   const r = H * 0.1;
   const outer = `M${r} 0H${W - r}Q${W} 0 ${W} ${r}V${H - r}Q${W} ${H} ${W - r} ${H}H${r}Q0 ${H} 0 ${H - r}V${r}Q0 0 ${r} 0Z`;
   const inner = `M${r} ${t}H${W - r}V${H - t}H${r}Z`;
+  const weatherText = weather ? fit(formatWeatherPostmark(weather), 26) : null;
+
   return (
     <View pointerEvents="none" style={{ width: W, height: H, transform: [{ rotate: `${wear.rotation.toFixed(1)}deg` }] }}>
       <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
@@ -178,15 +227,51 @@ function AirMailPostmark({ cityName, date, size = 120, seed }: PostmarkProps) {
             <Stripes x={0} y={0} w={W} h={H} band={H * 0.13} />
           </G>
           <G opacity={wear.inkB}>
-            <SvgText x={W / 2} y={H * 0.5} fill={NAVY} fontSize={H * 0.2} fontWeight="900" textAnchor="middle" letterSpacing={H * 0.02}>
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.44 : H * 0.5}
+              fill={NAVY}
+              fontSize={weatherText ? H * 0.19 : H * 0.2}
+              fontWeight="900"
+              textAnchor="middle"
+              letterSpacing={H * 0.02}
+            >
               {'PAR AVION'}
             </SvgText>
-            <SvgText x={W / 2} y={H * 0.65} fill={BURGUNDY} fontSize={H * 0.11} fontWeight="bold" textAnchor="middle" letterSpacing={H * 0.03}>
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.58 : H * 0.65}
+              fill={BURGUNDY}
+              fontSize={weatherText ? H * 0.1 : H * 0.11}
+              fontWeight="bold"
+              textAnchor="middle"
+              letterSpacing={H * 0.03}
+            >
               {'AIR MAIL'}
             </SvgText>
-            <SvgText x={W / 2} y={H * 0.8} fill={NAVY} fontSize={H * 0.085} textAnchor="middle">
+            <SvgText
+              x={W / 2}
+              y={weatherText ? H * 0.7 : H * 0.8}
+              fill={NAVY}
+              fontSize={weatherText ? H * 0.08 : H * 0.085}
+              fontFamily={FONTS.mono}
+              textAnchor="middle"
+            >
               {fit(`${cityName} · ${dateText}`, 28)}
             </SvgText>
+            {weatherText ? (
+              <SvgText
+                x={W / 2}
+                y={H * 0.81}
+                fill={BURGUNDY}
+                fontSize={H * 0.078}
+                fontWeight="bold"
+                fontFamily={FONTS.mono}
+                textAnchor="middle"
+              >
+                {weatherText}
+              </SvgText>
+            ) : null}
           </G>
         </G>
       </Svg>

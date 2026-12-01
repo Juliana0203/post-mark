@@ -10,6 +10,15 @@ export interface StampLocation {
   isoCountryCode?: string | null;
 }
 
+export interface StampWeather {
+  /** Temperatura redondeada en °C. */
+  temp: number;
+  /** Descripción corta en español (ej. Despejado, Nublado, Lluvia). */
+  label: string;
+  /** Código WMO de Open-Meteo. */
+  code: number;
+}
+
 export interface StampItem {
   id: string;
   timestamp: string; // ISO String
@@ -24,11 +33,13 @@ export interface StampItem {
   needsGeocoding?: boolean;
   /** Estilo del matasellos elegido para el dorso (por defecto 'classic'). */
   postmarkStyle?: PostmarkStyle;
+  /** Clima en tiempo real capturado al momento de tomar la foto. */
+  weather?: StampWeather;
 }
 
 /** Campos actualizables de una estampilla ya guardada. */
 export type StampPatch = Partial<
-  Pick<StampItem, 'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding'>
+  Pick<StampItem, 'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding' | 'weather'>
 >;
 
 /** Estampilla persistida o borrador en vista previa (aún sin `id`). */

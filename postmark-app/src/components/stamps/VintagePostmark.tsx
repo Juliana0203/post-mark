@@ -1,7 +1,9 @@
 import { memo, useId, useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Mask, Path, Rect, Text as SvgText, TextPath, Defs } from 'react-native-svg';
+import { formatWeatherTag } from '../../services/weatherService';
 import { COLORS, FONTS } from '../../theme/tokens';
+import type { StampWeather } from '../../types/stamp';
 import { formatPostalDate } from '../../utils/dateFormatter';
 import { hashString, seededRandom } from '../../utils/seededRandom';
 
@@ -10,6 +12,8 @@ interface Props {
   countryName?: string;
   date: string | Date;
   coordinatesText: string;
+  /** Clima capturado en tiempo real para estampar junto a las ondas de cancelación. */
+  weather?: StampWeather;
   color?: string;
   /** Diámetro del círculo; el componente completo mide `size * 1.9` de ancho. */
   size?: number;
@@ -39,6 +43,7 @@ export const VintagePostmark = memo(function VintagePostmark({
   countryName,
   date,
   coordinatesText,
+  weather,
   color = COLORS.inkPostmark,
   size = 120,
   seed,
@@ -77,6 +82,9 @@ export const VintagePostmark = memo(function VintagePostmark({
   const bottomId = `${uid}b`;
   const maskId = `${uid}m`;
   const coords = fit(coordinatesText, 18);
+  const weatherText = weather ? fit(formatWeatherTag(weather), 18) : null;
+  const weatherSize = weatherText ? (R * 0.145 * Math.min(1, 14 / weatherText.length)) || R * 0.1 : 0;
+  const waveCenterX = (cx - R * 0.97) / 2;
 
   return (
     <View pointerEvents="none" style={{ width: W, height: size, opacity: 0.86, transform: [{ rotate: `${rotation.toFixed(1)}deg` }] }}>
@@ -123,6 +131,21 @@ export const VintagePostmark = memo(function VintagePostmark({
               opacity={0.9 - i * 0.1}
             />
           ))}
+          {weatherText ? (
+            <SvgText
+              x={waveCenterX}
+              y={cy + R * 0.72}
+              fill={color}
+              fontSize={weatherSize}
+              fontWeight="bold"
+              fontFamily={FONTS.mono}
+              letterSpacing={weatherSize * 0.06}
+              textAnchor="middle"
+              opacity={0.85}
+            >
+              {weatherText}
+            </SvgText>
+          ) : null}
         </G>
       </Svg>
     </View>
