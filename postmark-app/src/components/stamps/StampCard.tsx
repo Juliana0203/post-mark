@@ -1,27 +1,27 @@
 import { StyleSheet, View } from 'react-native';
 import { Rect, Text as SvgText } from 'react-native-svg';
 import { COLORS, FONTS } from '../../theme/tokens';
-import { hashString } from '../../utils/seededRandom';
+import { getStampDenomination } from '../../utils/stampDenomination';
 import { StampPerforatedBorder } from './StampPerforatedBorder';
 
 interface Props {
   imageUri: string;
   country: string;
+  isoCountryCode?: string | null;
   width: number;
-  /** Mantiene estable la denominación ficticia. */
+  /** Mantiene estable la denominación postal. */
   seed?: string;
 }
 
-const DENOMINATIONS = ['$ 500', '€ 1.20', '£ 0.80', '¥ 90', '$ 1.50'];
 export const STAMP_ASPECT = 1.32;
 
-export function StampCard({ imageUri, country, width, seed }: Props) {
+export function StampCard({ imageUri, country, isoCountryCode, width, seed }: Props) {
   const height = width * STAMP_ASPECT;
   const margin = width * 0.1;
   const toothRadius = width * 0.026;
   const photo = { x: margin, y: margin, width: width - margin * 2, height: width * 1.0 };
   const label = `POSTMARK • ${country.toUpperCase()}`;
-  const value = DENOMINATIONS[hashString(seed ?? country) % DENOMINATIONS.length];
+  const value = getStampDenomination(isoCountryCode, seed ?? country);
   const fontSize = Math.min(width * 0.055, (width * 0.56) / (label.length * 0.62));
   const baseline = photo.y + photo.height + (height - photo.y - photo.height) * 0.6;
 

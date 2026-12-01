@@ -21,7 +21,13 @@ export const ExportPostcardCanvas = forwardRef<View, Props>(function ExportPostc
   return (
     <View ref={ref} collapsable={false} style={styles.canvas}>
       <View style={styles.left}>
-        <StampCard imageUri={stamp.imageUri} country={location.country} width={STAMP_W} seed={stamp.id ?? stamp.timestamp} />
+        <StampCard
+          imageUri={stamp.imageUri}
+          country={location.country}
+          isoCountryCode={location.isoCountryCode}
+          width={STAMP_W}
+          seed={stamp.id ?? stamp.timestamp}
+        />
         <Text style={styles.city} numberOfLines={1}>{location.placeName ?? location.city}</Text>
         <Text style={styles.brand}>POSTMARK</Text>
       </View>

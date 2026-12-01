@@ -74,7 +74,13 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
       <View style={[styles.divider, { top: pad, bottom: pad }]} />
       <View style={styles.right}>
         <View style={{ alignSelf: 'flex-end', transform: [{ rotate: '1.5deg' }] }}>
-          <StampCard imageUri={stamp.imageUri} country={location.country} width={stampW} seed={seed} />
+          <StampCard
+            imageUri={stamp.imageUri}
+            country={location.country}
+            isoCountryCode={location.isoCountryCode}
+            width={stampW}
+            seed={seed}
+          />
         </View>
         <View style={styles.addressBlock}>
           {[0, 1, 2].map((i) => (

@@ -110,7 +110,13 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
         {mode === 'stamp' ? (
           <View style={{ width: stampWidth, height: stampWidth * STAMP_ASPECT }}>
             <HolographicShine width={stampWidth} height={stampWidth * STAMP_ASPECT} active={mode === 'stamp'}>
-              <StampCard imageUri={capture.imageUri} country={loc.country} width={stampWidth} seed={seed} />
+              <StampCard
+                imageUri={capture.imageUri}
+                country={loc.country}
+                isoCountryCode={loc.isoCountryCode}
+                width={stampWidth}
+                seed={seed}
+              />
             </HolographicShine>
             <View pointerEvents="none" style={{ position: 'absolute', right: -postmarkSize * 0.3, bottom: -postmarkSize * 0.3 }}>
               <VintagePostmarkVariant

@@ -150,7 +150,13 @@ export function PassportView({
                 >
                   <View style={{ height: stampWidth * STAMP_ASPECT, width: stampWidth, transform: [{ rotate: `${(stamp.id.charCodeAt(0) % 5) - 2}deg` }] }}>
                     <StickerDropView play={stamp.id === highlightId}>
-                      <StampCard imageUri={stamp.imageUri} country={stamp.location.country} width={stampWidth} seed={stamp.id} />
+                      <StampCard
+                        imageUri={stamp.imageUri}
+                        country={stamp.location.country}
+                        isoCountryCode={stamp.location.isoCountryCode}
+                        width={stampWidth}
+                        seed={stamp.id}
+                      />
                     </StickerDropView>
                     {stamp.isFavorite ? (
                       <View pointerEvents="none" style={styles.favBadge}>
