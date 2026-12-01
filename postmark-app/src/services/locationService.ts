@@ -1,7 +1,6 @@
 import * as Location from 'expo-location';
+import { UNKNOWN_LOCATION } from '../constants/location';
 import type { StampLocation } from '../types/stamp';
-
-export const UNKNOWN_LOCATION = 'Ubicación Desconocida';
 
 export async function requestLocationPermission(): Promise<boolean> {
   const { status } = await Location.requestForegroundPermissionsAsync();

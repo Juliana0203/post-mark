@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StampCard, STAMP_ASPECT } from '../components/stamps/StampCard';
 import { StickerDropView } from '../components/stamps/StickerDropView';
-import { UNKNOWN_COUNTRY } from '../services/storageService';
+import { UNKNOWN_LOCATION } from '../constants/location';
+import { COLORS, FONTS } from '../theme/tokens';
 import type { StampItem } from '../types/stamp';
 import { formatPostalDate } from '../utils/dateFormatter';
 
@@ -31,11 +32,11 @@ const GAP = 18;
 function buildSections(stamps: StampItem[]): Section[] {
   const groups = new Map<string, StampItem[]>();
   for (const s of stamps) {
-    const country = s.location.country?.trim() || UNKNOWN_COUNTRY;
+    const country = s.location.country?.trim() || UNKNOWN_LOCATION;
     groups.set(country, [...(groups.get(country) ?? []), s]);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => (a === UNKNOWN_COUNTRY ? 1 : b === UNKNOWN_COUNTRY ? -1 : a.localeCompare(b, 'es')))
+    .sort(([a], [b]) => (a === UNKNOWN_LOCATION ? 1 : b === UNKNOWN_LOCATION ? -1 : a.localeCompare(b, 'es')))
     .map(([title, items]) => {
       const rows: StampItem[][] = [];
       for (let i = 0; i < items.length; i += COLUMNS) rows.push(items.slice(i, i + COLUMNS));
@@ -59,11 +60,11 @@ export function PassportView({ stamps, onOpen, onDelete, onGoToCamera, highlight
   if (stamps.length === 0) {
     return (
       <View style={[styles.root, styles.empty, { paddingTop: top }]}>
-        <Ionicons name="book-outline" size={56} color="#8A8174" />
+        <Ionicons name="book-outline" size={56} color={COLORS.inkMuted} />
         <Text style={styles.emptyTitle}>Tu pasaporte está vacío</Text>
         <Text style={styles.emptyBody}>Sal a explorar y toma tu primera foto para coleccionar tu primer sello.</Text>
         <Pressable style={styles.cta} onPress={onGoToCamera}>
-          <Ionicons name="camera" size={18} color="#FDFBF7" />
+          <Ionicons name="camera" size={18} color={COLORS.paper} />
           <Text style={styles.ctaText}>Tomar primera foto</Text>
         </Pressable>
       </View>
@@ -117,22 +118,22 @@ export function PassportView({ stamps, onOpen, onDelete, onGoToCamera, highlight
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4EEDD' },
+  root: { flex: 1, backgroundColor: COLORS.paperPassport },
   title: { marginBottom: 8 },
-  titleText: { fontFamily: 'Georgia', fontSize: 34, fontWeight: '700', color: '#2B2724' },
-  titleSub: { fontFamily: 'Georgia', fontSize: 14, color: '#8A8174', marginTop: 2 },
+  titleText: { fontFamily: FONTS.serif, fontSize: 34, fontWeight: '700', color: COLORS.inkDark },
+  titleSub: { fontFamily: FONTS.serif, fontSize: 14, color: COLORS.inkMuted, marginTop: 2 },
   sectionHeader: {
     flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between',
-    borderBottomWidth: 1, borderBottomColor: '#B9B0A0', paddingBottom: 6, marginTop: 24, marginBottom: 16,
+    borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingBottom: 6, marginTop: 24, marginBottom: 16,
   },
-  sectionTitle: { fontFamily: 'Georgia', fontSize: 15, letterSpacing: 3, color: '#2B2724', fontWeight: '600' },
-  sectionCount: { fontFamily: 'Georgia', fontSize: 14, color: '#8A8174' },
+  sectionTitle: { fontFamily: FONTS.serif, fontSize: 15, letterSpacing: 3, color: COLORS.inkDark, fontWeight: '600' },
+  sectionCount: { fontFamily: FONTS.serif, fontSize: 14, color: COLORS.inkMuted },
   row: { flexDirection: 'row', gap: GAP, marginBottom: 22 },
-  city: { marginTop: 10, fontFamily: 'Georgia', fontSize: 14, color: '#2B2724', fontWeight: '600', maxWidth: '90%' },
-  date: { marginTop: 2, fontSize: 11, letterSpacing: 1, color: '#8A8174' },
+  city: { marginTop: 10, fontFamily: FONTS.serif, fontSize: 14, color: COLORS.inkDark, fontWeight: '600', maxWidth: '90%' },
+  date: { marginTop: 2, fontSize: 11, letterSpacing: 1, color: COLORS.inkMuted },
   empty: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 12 },
-  emptyTitle: { fontFamily: 'Georgia', fontSize: 24, color: '#2B2724', fontWeight: '600' },
-  emptyBody: { fontFamily: 'Georgia', fontSize: 15, color: '#6B6459', textAlign: 'center', lineHeight: 22 },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1F1F1F', paddingHorizontal: 22, paddingVertical: 14, borderRadius: 28, marginTop: 12 },
-  ctaText: { color: '#FDFBF7', fontWeight: '600' },
+  emptyTitle: { fontFamily: FONTS.serif, fontSize: 24, color: COLORS.inkDark, fontWeight: '600' },
+  emptyBody: { fontFamily: FONTS.serif, fontSize: 15, color: COLORS.inkSecondary, textAlign: 'center', lineHeight: 22 },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.ink, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 28, marginTop: 12 },
+  ctaText: { color: COLORS.paper, fontWeight: '600' },
 });

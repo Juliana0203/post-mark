@@ -11,6 +11,7 @@ import { PostcardViewerScreen } from '../screens/PostcardViewerScreen';
 import { WorldMapView } from '../screens/WorldMapView';
 import { onGeocodingUpdated, startOfflineGeocoding } from '../services/offlineQueueService';
 import { deleteStamp, getAllStamps } from '../services/storageService';
+import { COLORS } from '../theme/tokens';
 import type { StampItem } from '../types/stamp';
 
 type Tab = 'camera' | 'passport' | 'map';
@@ -95,7 +96,7 @@ export function MainNavigator() {
             const active = key === tab;
             return (
               <Pressable key={key} onPress={() => select(key)} style={[styles.item, active && styles.itemActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-                <Ionicons name={active ? icon : (`${icon}-outline` as const)} size={20} color={active ? '#FDFBF7' : '#1F1F1F'} />
+                <Ionicons name={active ? icon : (`${icon}-outline` as const)} size={20} color={active ? COLORS.paper : COLORS.ink} />
                 {active ? <Text style={styles.label}>{label}</Text> : null}
               </Pressable>
             );
@@ -111,14 +112,14 @@ export function MainNavigator() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#141312' },
+  root: { flex: 1, backgroundColor: COLORS.darkStage },
   flex: { flex: 1 },
   barWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: {
-    flexDirection: 'row', gap: 6, padding: 6, borderRadius: 30, backgroundColor: 'rgba(253,251,247,0.94)',
+    flexDirection: 'row', gap: 6, padding: 6, borderRadius: 30, backgroundColor: COLORS.overlayTabBar,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24 },
-  itemActive: { backgroundColor: '#1F1F1F' },
-  label: { color: '#FDFBF7', fontWeight: '600', fontSize: 13 },
+  itemActive: { backgroundColor: COLORS.ink },
+  label: { color: COLORS.paper, fontWeight: '600', fontSize: 13 },
 });

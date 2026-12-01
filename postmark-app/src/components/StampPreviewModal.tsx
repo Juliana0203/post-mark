@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { saveStamp } from '../services/storageService';
+import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
@@ -88,7 +89,7 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
                 <>
                   <PostcardCard stamp={{ ...capture, isFavorite: false }} width={screenWidth * 0.9} />
                   <Pressable style={styles.viewerButton} onPress={() => setViewerCapture(capture)}>
-                    <Ionicons name="expand-outline" size={16} color="#1F1F1F" />
+                    <Ionicons name="expand-outline" size={16} color={COLORS.ink} />
                     <Text style={styles.viewerText}>Abrir visor interactivo</Text>
                   </Pressable>
                 </>
@@ -101,11 +102,11 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.actions}>
               <Pressable style={[styles.button, styles.secondary]} onPress={onDiscard} disabled={saving}>
-                <Ionicons name="close" size={18} color="#1F1F1F" />
+                <Ionicons name="close" size={18} color={COLORS.ink} />
                 <Text style={styles.secondaryText}>Descartar</Text>
               </Pressable>
               <Pressable style={[styles.button, styles.primary]} onPress={collect} disabled={saving}>
-                {saving ? <ActivityIndicator color="#FDFBF7" /> : <Ionicons name="bookmark" size={18} color="#FDFBF7" />}
+                {saving ? <ActivityIndicator color={COLORS.paper} /> : <Ionicons name="bookmark" size={18} color={COLORS.paper} />}
                 <Text style={styles.primaryText}>Coleccionar</Text>
               </Pressable>
             </View>
@@ -118,27 +119,28 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FDFBF7', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  toggle: { flexDirection: 'row', borderWidth: 1, borderColor: '#1F1F1F', borderRadius: 20, overflow: 'hidden', marginBottom: 24 },
+  container: { flex: 1, backgroundColor: COLORS.paper, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  toggle: { flexDirection: 'row', borderWidth: 1, borderColor: COLORS.ink, borderRadius: 20, overflow: 'hidden', marginBottom: 24 },
   toggleItem: { paddingHorizontal: 20, paddingVertical: 8 },
-  toggleActive: { backgroundColor: '#1F1F1F' },
-  toggleText: { color: '#1F1F1F', fontWeight: '600' },
-  toggleTextActive: { color: '#FDFBF7' },
+  toggleActive: { backgroundColor: COLORS.ink },
+  toggleText: { color: COLORS.ink, fontWeight: '600' },
+  toggleTextActive: { color: COLORS.paper },
   stage: { minHeight: 300, alignItems: 'center', justifyContent: 'center' },
   viewerButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, padding: 8 },
-  viewerText: { color: '#1F1F1F', fontWeight: '600', fontSize: 13 },
-  label: { marginTop: 20, alignItems: 'center', gap: 2 },  destination: { fontFamily: 'Georgia', fontSize: 20, fontWeight: '600', color: '#1F1F1F' },
-  meta: { fontSize: 12, letterSpacing: 1.2, color: '#5A5A5A' },
-  error: { color: '#8B1E2D', marginTop: 16, textAlign: 'center' },
+  viewerText: { color: COLORS.ink, fontWeight: '600', fontSize: 13 },
+  label: { marginTop: 20, alignItems: 'center', gap: 2 },
+  destination: { fontFamily: FONTS.serif, fontSize: 20, fontWeight: '600', color: COLORS.ink },
+  meta: { fontSize: 12, letterSpacing: 1.2, color: COLORS.inkBody },
+  error: { color: COLORS.crimson, marginTop: 16, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 32 },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingHorizontal: 22, paddingVertical: 14, borderRadius: 28, minWidth: 140,
   },
-  secondary: { borderWidth: 1, borderColor: '#1F1F1F' },
-  secondaryText: { color: '#1F1F1F', fontWeight: '600' },
-  primary: { backgroundColor: '#1F1F1F' },
-  primaryText: { color: '#FDFBF7', fontWeight: '600' },
+  secondary: { borderWidth: 1, borderColor: COLORS.ink },
+  secondaryText: { color: COLORS.ink, fontWeight: '600' },
+  primary: { backgroundColor: COLORS.ink },
+  primaryText: { color: COLORS.paper, fontWeight: '600' },
 });
 
 

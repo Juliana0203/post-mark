@@ -9,6 +9,7 @@ import {
   saveToPhotoLibrary,
   sharePostcardImage,
 } from '../../services/shareService';
+import { COLORS } from '../../theme/tokens';
 
 interface Props {
   /** Vista (lienzo de exportación) que se captura. */
@@ -70,7 +71,7 @@ export function PostcardActionsBar({ captureTarget, size, beforeCapture, afterCa
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      {busy === action ? <ActivityIndicator color="#F2EDE3" size="small" /> : <Ionicons name={icon} size={18} color="#F2EDE3" />}
+      {busy === action ? <ActivityIndicator color={COLORS.paperLightOnDark} size="small" /> : <Ionicons name={icon} size={18} color={COLORS.paperLightOnDark} />}
       <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
@@ -87,9 +88,9 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   button: {
     flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44,
-    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(242,237,227,0.16)',
+    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: COLORS.overlayLightStrong,
   },
   disabled: { opacity: 0.6 },
-  label: { color: '#F2EDE3', fontWeight: '600', fontSize: 13 },
+  label: { color: COLORS.paperLightOnDark, fontWeight: '600', fontSize: 13 },
 });
 

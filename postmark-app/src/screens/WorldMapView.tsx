@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clusterStamps, MIN_CLUSTER_DELTA, type StampCluster } from '../utils/clusterStamps';
 import { hasRealCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
+import { COLORS, FONTS } from '../theme/tokens';
 import type { StampItem } from '../types/stamp';
 
 interface Props {
@@ -171,7 +172,7 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera }: Props) {
             <Text style={styles.sheetMeta}>{formatPostalDate(selected.timestamp)}</Text>
           </View>
           <Pressable style={styles.open} onPress={() => onOpen(selected)} accessibilityLabel="Abrir postal">
-            <Ionicons name="albums-outline" size={16} color="#FDFBF7" />
+            <Ionicons name="albums-outline" size={16} color={COLORS.paper} />
             <Text style={styles.openText}>Abrir</Text>
           </Pressable>
         </View>
@@ -181,35 +182,35 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#E8E4DA' },
+  root: { flex: 1, backgroundColor: COLORS.paperMap },
   pin: {
-    width: PIN, height: PIN, padding: 3, backgroundColor: '#FAF7F2', borderRadius: 4,
-    borderWidth: 1, borderColor: '#B9B0A0',
+    width: PIN, height: PIN, padding: 3, backgroundColor: COLORS.paperStamp, borderRadius: 4,
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  pinSelected: { borderColor: '#8B1E2D', borderWidth: 2 },
+  pinSelected: { borderColor: COLORS.crimson, borderWidth: 2 },
   clusterBox: { width: PIN + 14, height: PIN + 14, alignItems: 'center', justifyContent: 'center' },
   stackBack: { position: 'absolute' },
   badge: {
     position: 'absolute', top: 0, right: 0, minWidth: 26, height: 20, borderRadius: 10, paddingHorizontal: 5,
-    backgroundColor: '#8B1E2D', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FDFBF7',
+    backgroundColor: COLORS.crimson, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.paper,
   },
-  badgeText: { color: '#FDFBF7', fontSize: 11, fontWeight: '700' },
+  badgeText: { color: COLORS.paper, fontSize: 11, fontWeight: '700' },
   pinImage: { flex: 1, borderRadius: 2 },
   banner: {
-    position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(253,251,247,0.95)', borderRadius: 16,
+    position: 'absolute', alignSelf: 'center', backgroundColor: COLORS.overlayBanner, borderRadius: 16,
     paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', gap: 4,
   },
-  bannerText: { fontFamily: 'Georgia', color: '#2B2724' },
-  bannerLink: { color: '#8B1E2D', fontWeight: '600' },
+  bannerText: { fontFamily: FONTS.serif, color: COLORS.inkDark },
+  bannerLink: { color: COLORS.crimson, fontWeight: '600' },
   sheet: {
     position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#FDFBF7', borderRadius: 16, padding: 12,
+    backgroundColor: COLORS.paper, borderRadius: 16, padding: 12,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   sheetImage: { width: 56, height: 56, borderRadius: 4 },
   sheetInfo: { flex: 1 },
-  sheetCity: { fontFamily: 'Georgia', fontSize: 17, fontWeight: '600', color: '#2B2724' },
-  sheetMeta: { fontSize: 12, color: '#6B6459', marginTop: 1 },
-  open: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#1F1F1F', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
-  openText: { color: '#FDFBF7', fontWeight: '600' },
+  sheetCity: { fontFamily: FONTS.serif, fontSize: 17, fontWeight: '600', color: COLORS.inkDark },
+  sheetMeta: { fontSize: 12, color: COLORS.inkSecondary, marginTop: 1 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.ink, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
+  openText: { color: COLORS.paper, fontWeight: '600' },
 });

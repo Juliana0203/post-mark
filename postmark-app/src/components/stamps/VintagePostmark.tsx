@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Mask, Path, Rect, Text as SvgText, TextPath, Defs } from 'react-native-svg';
+import { COLORS, FONTS } from '../../theme/tokens';
 import { formatPostalDate } from '../../utils/dateFormatter';
 import { hashString, seededRandom } from '../../utils/seededRandom';
 
@@ -38,7 +39,7 @@ export function VintagePostmark({
   countryName,
   date,
   coordinatesText,
-  color = '#262422',
+  color = COLORS.inkPostmark,
   size = 120,
   seed,
 }: Props) {
@@ -95,18 +96,18 @@ export function VintagePostmark({
         <G mask={`url(#${maskId})`}>
           <Circle cx={cx} cy={cy} r={R * 0.97} fill="none" stroke={color} strokeWidth={R * 0.035} strokeDasharray={`${R * 0.9} ${R * 0.05} ${R * 0.4} ${R * 0.04}`} />
           <Circle cx={cx + R * 0.012} cy={cy - R * 0.01} r={R * 0.64} fill="none" stroke={color} strokeWidth={R * 0.025} strokeDasharray={`${R * 0.25} ${R * 0.03}`} />
-          <SvgText fill={color} fontSize={labelSize} fontWeight="bold" fontFamily="Courier" letterSpacing={labelSize * 0.1}>
+          <SvgText fill={color} fontSize={labelSize} fontWeight="bold" fontFamily={FONTS.mono} letterSpacing={labelSize * 0.1}>
             <TextPath href={`#${topId}`} startOffset="50%" textAnchor="middle">
               {label}
             </TextPath>
           </SvgText>
-          <SvgText fill={color} fontSize={R * 0.11} fontFamily="Courier" letterSpacing={R * 0.02}>
+          <SvgText fill={color} fontSize={R * 0.11} fontFamily={FONTS.mono} letterSpacing={R * 0.02}>
             <TextPath href={`#${bottomId}`} startOffset="50%" textAnchor="middle">
               {coords}
             </TextPath>
           </SvgText>
           <Line x1={cx - R * 0.5} y1={cy - R * 0.2} x2={cx + R * 0.5} y2={cy - R * 0.2} stroke={color} strokeWidth={R * 0.03} />
-          <SvgText x={cx} y={cy + R * 0.07} fill={color} fontSize={R * 0.17} fontWeight="bold" fontFamily="Courier" textAnchor="middle">
+          <SvgText x={cx} y={cy + R * 0.07} fill={color} fontSize={R * 0.17} fontWeight="bold" fontFamily={FONTS.mono} textAnchor="middle">
             {dateText}
           </SvgText>
           <Line x1={cx - R * 0.5} y1={cy + R * 0.2} x2={cx + R * 0.5} y2={cy + R * 0.2} stroke={color} strokeWidth={R * 0.03} />

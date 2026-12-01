@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { COLORS, FONTS } from '../../theme/tokens';
 import type { DraftStamp } from '../../types/stamp';
 import { PostcardBack } from './PostcardBack';
 import { StampCard } from '../stamps/StampCard';
@@ -31,11 +32,11 @@ export const ExportPostcardCanvas = forwardRef<View, Props>(function ExportPostc
 
 const styles = StyleSheet.create({
   canvas: {
-    width: EXPORT_WIDTH, height: EXPORT_HEIGHT, padding: PAD, backgroundColor: '#FAF7EE',
+    width: EXPORT_WIDTH, height: EXPORT_HEIGHT, padding: PAD, backgroundColor: COLORS.paperExport,
     flexDirection: 'row', alignItems: 'center', gap: 24,
-    borderWidth: 1, borderColor: '#D9D1BF',
+    borderWidth: 1, borderColor: COLORS.borderExport,
   },
   left: { width: STAMP_W, alignItems: 'center' },
-  city: { marginTop: 10, fontFamily: 'Georgia', fontSize: 15, fontWeight: '600', color: '#2B2724', maxWidth: STAMP_W },
-  brand: { marginTop: 2, fontSize: 9, letterSpacing: 3, color: '#8A8174' },
+  city: { marginTop: 10, fontFamily: FONTS.serif, fontSize: 15, fontWeight: '600', color: COLORS.inkDark, maxWidth: STAMP_W },
+  brand: { marginTop: 2, fontSize: 9, letterSpacing: 3, color: COLORS.inkMuted },
 });

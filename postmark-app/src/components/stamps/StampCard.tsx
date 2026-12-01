@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Rect, Text as SvgText } from 'react-native-svg';
+import { COLORS, FONTS } from '../../theme/tokens';
 import { hashString } from '../../utils/seededRandom';
 import { StampPerforatedBorder } from './StampPerforatedBorder';
 
@@ -12,7 +13,6 @@ interface Props {
 }
 
 const DENOMINATIONS = ['$ 500', '€ 1.20', '£ 0.80', '¥ 90', '$ 1.50'];
-const INK = '#3A3633';
 export const STAMP_ASPECT = 1.32;
 
 export function StampCard({ imageUri, country, width, seed }: Props) {
@@ -41,14 +41,14 @@ export function StampCard({ imageUri, country, width, seed }: Props) {
           width={width - margin * 1.1}
           height={height - margin * 1.1}
           fill="none"
-          stroke={INK}
+          stroke={COLORS.inkStamp}
           strokeWidth={1}
           opacity={0.55}
         />
-        <SvgText x={margin} y={baseline} fill={INK} fontSize={fontSize} fontFamily="Georgia" fontWeight="bold">
+        <SvgText x={margin} y={baseline} fill={COLORS.inkStamp} fontSize={fontSize} fontFamily={FONTS.serif} fontWeight="bold">
           {label}
         </SvgText>
-        <SvgText x={width - margin} y={baseline} fill={INK} fontSize={fontSize * 1.25} fontFamily="Georgia" fontWeight="bold" textAnchor="end">
+        <SvgText x={width - margin} y={baseline} fill={COLORS.inkStamp} fontSize={fontSize * 1.25} fontFamily={FONTS.serif} fontWeight="bold" textAnchor="end">
           {value}
         </SvgText>
       </StampPerforatedBorder>

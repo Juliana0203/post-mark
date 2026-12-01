@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Mask, Path, Polygon, Rect, Circle, Text as SvgText } from 'react-native-svg';
 import { formatPostalDate } from '../../utils/dateFormatter';
 import { hashString, seededRandom } from '../../utils/seededRandom';
+import { COLORS } from '../../theme/tokens';
 import type { PostmarkStyle } from '../../types/stamp';
 import { VintagePostmark } from './VintagePostmark';
 
@@ -14,8 +15,8 @@ export const POSTMARK_STYLES: { id: PostmarkStyle; label: string }[] = [
   { id: 'airmail', label: 'Par Avion' },
 ];
 
-const NAVY = '#1B2A5C';
-const BURGUNDY = '#7A1F2B';
+const NAVY = COLORS.airmailNavy;
+const BURGUNDY = COLORS.airmailBurgundy;
 
 export interface PostmarkProps {
   cityName: string;
@@ -107,7 +108,7 @@ function Stripes({ x, y, w, h, band }: { x: number; y: number; w: number; h: num
 }
 
 function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: PostmarkProps) {
-  const color = '#2B2622';
+  const color = COLORS.inkCustoms;
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
   const W = size * 1.5;
@@ -264,8 +265,8 @@ export function PostmarkStylePicker({ value, onChange }: PickerProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: '#8A8174', backgroundColor: 'rgba(246,241,231,0.9)' },
-  chipActive: { backgroundColor: '#1A365D', borderColor: '#1A365D' },
-  chipText: { color: '#3A3633', fontSize: 13 },
-  chipTextActive: { color: '#F6F1E7' },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: COLORS.inkMuted, backgroundColor: COLORS.overlayChip },
+  chipActive: { backgroundColor: COLORS.inkNote, borderColor: COLORS.inkNote },
+  chipText: { color: COLORS.inkStamp, fontSize: 13 },
+  chipTextActive: { color: COLORS.paperPostcard },
 });

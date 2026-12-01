@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { COLORS } from '../theme/tokens';
 
 interface Props {
   onPress: () => void;
@@ -29,8 +30,8 @@ export function CaptureButton({ onPress, disabled }: Props) {
 
 const styles = StyleSheet.create({
   outer: {
-    width: 82, height: 82, borderRadius: 41, borderWidth: 3, borderColor: '#FDFBF7',
+    width: 82, height: 82, borderRadius: 41, borderWidth: 3, borderColor: COLORS.paper,
     alignItems: 'center', justifyContent: 'center',
   },
-  inner: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FDFBF7' },
+  inner: { width: 64, height: 64, borderRadius: 32, backgroundColor: COLORS.paper },
 });

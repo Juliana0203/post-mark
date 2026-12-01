@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
+import { UNKNOWN_LOCATION } from '../constants/location';
 import type { StampItem, StampPatch } from '../types/stamp';
 
 const STORAGE_KEY = '@postmark_stamps';
-export const UNKNOWN_COUNTRY = 'Ubicación Desconocida';
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -37,7 +37,7 @@ export const getStamps = getAllStamps;
 export async function getStampsByCountry(): Promise<Record<string, StampItem[]>> {
   const groups: Record<string, StampItem[]> = {};
   for (const stamp of await readAll()) {
-    const country = stamp.location.country?.trim() || UNKNOWN_COUNTRY;
+    const country = stamp.location.country?.trim() || UNKNOWN_LOCATION;
     (groups[country] ??= []).push(stamp);
   }
   return groups;

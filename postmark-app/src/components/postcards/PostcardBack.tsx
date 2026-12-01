@@ -6,11 +6,10 @@ import { Caveat_500Medium } from '@expo-google-fonts/caveat';
 import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
 import { useFonts } from 'expo-font';
 import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
+import { COLORS, FONTS } from '../../theme/tokens';
 import type { DraftStamp } from '../../types/stamp';
 import { postalCoordinates } from '../../utils/coordinateFormatter';
 import { POSTCARD_ASPECT } from './PostcardFront';
-
-const NOTE_INK = '#1A365D';
 
 interface Props {
   stamp: DraftStamp;
@@ -68,7 +67,7 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
           onChangeText={editable ? setDraftNote : undefined}
           onBlur={editable ? commit : undefined}
           placeholder={editable ? 'Querido(a)…' : ''}
-          placeholderTextColor="#A39B8E"
+          placeholderTextColor={COLORS.inkPlaceholder}
           maxLength={280}
         />
       </View>
@@ -113,19 +112,19 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#F6F1E7', borderRadius: 4, flexDirection: 'row',
+    backgroundColor: COLORS.paperPostcard, borderRadius: 4, flexDirection: 'row',
     shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 8, elevation: 5,
   },
   left: { flex: 1, paddingRight: 10 },
-  heading: { color: '#8A8174', letterSpacing: 2, marginBottom: 4 },
-  headingFont: { fontFamily: 'Marcellus_400Regular' },
-  noteFont: { fontFamily: 'Caveat_500Medium' },
-  note: { flex: 1, color: NOTE_INK, fontFamily: 'Georgia', textAlignVertical: 'top', padding: 0 },
-  divider: { position: 'absolute', left: '50%', width: 1, backgroundColor: '#B9B0A0' },
+  heading: { color: COLORS.inkMuted, letterSpacing: 2, marginBottom: 4 },
+  headingFont: { fontFamily: FONTS.editorial },
+  noteFont: { fontFamily: FONTS.handwriting },
+  note: { flex: 1, color: COLORS.inkNote, fontFamily: FONTS.serif, textAlignVertical: 'top', padding: 0 },
+  divider: { position: 'absolute', left: '50%', width: 1, backgroundColor: COLORS.border },
   right: { flex: 1, paddingLeft: 10, justifyContent: 'space-between' },
   addressBlock: { gap: 4 },
-  line: { borderBottomWidth: 1, borderBottomColor: '#8A8174', borderStyle: 'dotted', justifyContent: 'flex-end' },
-  coords: { color: '#6B6459', fontFamily: 'Courier', letterSpacing: 1 },
+  line: { borderBottomWidth: 1, borderBottomColor: COLORS.inkMuted, borderStyle: 'dotted', justifyContent: 'flex-end' },
+  coords: { color: COLORS.inkSecondary, fontFamily: FONTS.mono, letterSpacing: 1 },
 });
 
 

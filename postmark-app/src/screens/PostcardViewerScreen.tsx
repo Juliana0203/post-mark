@@ -9,6 +9,7 @@ import { InteractivePostcard, type InteractivePostcardHandle } from '../componen
 import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
 import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
 import { updateStamp, updateStampNote } from '../services/storageService';
+import { COLORS } from '../theme/tokens';
 import type { DraftStamp, PostmarkStyle } from '../types/stamp';
 
 interface Props {
@@ -69,7 +70,7 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
     <GestureHandlerRootView style={styles.root}>
       <View style={[styles.topBar, { paddingTop: top + 12 }]}>
         <Pressable style={styles.close} onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar visor">
-          <Ionicons name="close" size={22} color="#F2EDE3" />
+          <Ionicons name="close" size={22} color={COLORS.paperLightOnDark} />
         </Pressable>
       </View>
 
@@ -87,7 +88,7 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
       <View style={[styles.footer, { paddingBottom: bottom + 16 }]}>
         <View style={styles.flipRow}>
           <Pressable style={styles.flip} onPress={() => postcard.current?.flip()} accessibilityLabel="Voltear postal">
-            <Ionicons name="sync-outline" size={24} color="#F2EDE3" />
+            <Ionicons name="sync-outline" size={24} color={COLORS.paperLightOnDark} />
           </Pressable>
         </View>
 
@@ -121,28 +122,28 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#141312' },
+  root: { flex: 1, backgroundColor: COLORS.darkStage },
   topBar: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
   close: {
     width: 40, height: 40, borderRadius: 20,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(242,237,227,0.12)',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.overlayLight,
   },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingVertical: 12 },
   footer: { paddingHorizontal: 16, gap: 14, alignItems: 'center' },
   flipRow: { width: '100%', alignItems: 'flex-end', paddingHorizontal: 4 },
   flip: {
     width: 50, height: 50, borderRadius: 25,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(242,237,227,0.14)',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.overlayLightMid,
   },
   pill: {
     paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 16, backgroundColor: 'rgba(242,237,227,0.1)', maxWidth: '96%',
+    borderRadius: 16, backgroundColor: COLORS.overlayLightSubtle, maxWidth: '96%',
   },
-  pillText: { color: '#CFC8BA', fontSize: 11, textAlign: 'center' },
+  pillText: { color: COLORS.paperHintOnDark, fontSize: 11, textAlign: 'center' },
   toast: {
-    position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(242,237,227,0.95)',
+    position: 'absolute', alignSelf: 'center', backgroundColor: COLORS.overlayToast,
     paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20,
   },
-  toastText: { color: '#1F1F1F', fontWeight: '600', fontSize: 13 },
+  toastText: { color: COLORS.ink, fontWeight: '600', fontSize: 13 },
   offscreen: { position: 'absolute', left: -5000, top: 0 },
 });

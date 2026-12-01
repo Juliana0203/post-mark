@@ -5,9 +5,11 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraHeader } from '../components/CameraHeader';
 import { CaptureButton } from '../components/CaptureButton';
 import { StampPreviewModal } from '../components/StampPreviewModal';
+import { EMPTY_LOCATION } from '../constants/location';
 import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } from '../services/locationService';
 import { playShutterClick, preloadSounds } from '../services/soundService';
 import { getStamps } from '../services/storageService';
+import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem, StampLocation } from '../types/stamp';
 
 interface Props {
@@ -70,10 +72,7 @@ export function CameraScreen({ onCollected }: Props) {
         imageUri: photo.uri,
         timestamp: new Date().toISOString(),
         needsGeocoding,
-        location: location ? (place as StampLocation) : {
-          latitude: 0, longitude: 0, altitude: null, placeName: null,
-          city: 'Ubicación Desconocida', country: 'Ubicación Desconocida', isoCountryCode: null,
-        },
+        location: location ? (place as StampLocation) : EMPTY_LOCATION,
       });
     } catch {
       Alert.alert('Error', 'No se pudo capturar la foto.');
@@ -115,11 +114,11 @@ export function CameraScreen({ onCollected }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1F1F1F' },
+  container: { flex: 1, backgroundColor: COLORS.ink },
   shutter: { position: 'absolute', bottom: 130, left: 0, right: 0, alignItems: 'center' },
-  center: { flex: 1, backgroundColor: '#FDFBF7', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  message: { fontFamily: 'Georgia', fontSize: 17, color: '#1F1F1F', textAlign: 'center', marginBottom: 20 },
-  permissionButton: { backgroundColor: '#1F1F1F', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 28 },
-  permissionText: { color: '#FDFBF7', fontWeight: '600' },
+  center: { flex: 1, backgroundColor: COLORS.paper, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  message: { fontFamily: FONTS.serif, fontSize: 17, color: COLORS.ink, textAlign: 'center', marginBottom: 20 },
+  permissionButton: { backgroundColor: COLORS.ink, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 28 },
+  permissionText: { color: COLORS.paper, fontWeight: '600' },
 });
 

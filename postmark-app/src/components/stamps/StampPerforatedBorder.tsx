@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path } from 'react-native-svg';
+import { COLORS } from '../../theme/tokens';
 
 export interface PhotoRect {
   x: number;
@@ -59,7 +60,7 @@ export function StampPerforatedBorder({
   height,
   toothRadius = 4.5,
   toothSpacing = 12,
-  fillColor = '#FAF7F2',
+  fillColor = COLORS.paperStamp,
   imageUri,
   photoRect,
   children,
