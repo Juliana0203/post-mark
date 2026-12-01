@@ -15,9 +15,11 @@ const SPRING = { damping: 15, stiffness: 120 };
 export function PostcardCard({ stamp, width }: Props) {
   const rotation = useSharedValue(0);
   const [flipped, setFlipped] = useState(false);
+  const [scratchMode, setScratchMode] = useState(false);
   const height = width / POSTCARD_ASPECT;
 
   const toggle = () => {
+    if (flipped && scratchMode) return;
     const next = !flipped;
     setFlipped(next);
     rotation.value = withSpring(next ? 180 : 0, SPRING);
@@ -33,11 +35,17 @@ export function PostcardCard({ stamp, width }: Props) {
 
   return (
     <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel="Voltear postal" style={{ width, height }}>
-      <Animated.View style={[styles.face, frontStyle]}>
+      <Animated.View style={[styles.face, frontStyle]} pointerEvents={flipped ? 'none' : 'auto'}>
         <PostcardFront stamp={stamp} width={width} />
       </Animated.View>
-      <Animated.View style={[styles.face, backStyle]}>
-        <PostcardBack stamp={stamp} width={width} editable={false} />
+      <Animated.View style={[styles.face, backStyle]} pointerEvents={flipped ? 'auto' : 'none'}>
+        <PostcardBack
+          stamp={stamp}
+          width={width}
+          editable={false}
+          allowScratch
+          onScratchModeChange={setScratchMode}
+        />
       </Animated.View>
     </Pressable>
   );

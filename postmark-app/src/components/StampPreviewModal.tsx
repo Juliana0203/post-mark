@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useStamps } from '../context/StampsContext';
 import { discardTempImage } from '../services/shareService';
 import { formatWeatherTag } from '../services/weatherService';
@@ -172,20 +173,23 @@ export function StampPreviewModal({ capture, onDiscard, onSaved, renderViewer }:
 
   return (
     <Modal visible={capture !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleRequestClose}>
-      {capture ? (
-        <StampPreviewContent
-          key={`${capture.timestamp}:${capture.imageUri}`}
-          capture={capture}
-          onDiscard={onDiscard}
-          onSaved={onSaved}
-          renderViewer={renderViewer}
-        />
-      ) : null}
+      <GestureHandlerRootView style={styles.modalRoot}>
+        {capture ? (
+          <StampPreviewContent
+            key={`${capture.timestamp}:${capture.imageUri}`}
+            capture={capture}
+            onDiscard={onDiscard}
+            onSaved={onSaved}
+            renderViewer={renderViewer}
+          />
+        ) : null}
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  modalRoot: { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.paper, alignItems: 'center', justifyContent: 'center', padding: 24 },
   toggle: { flexDirection: 'row', borderWidth: 1, borderColor: COLORS.ink, borderRadius: 20, overflow: 'hidden', marginBottom: 24 },
   toggleItem: { paddingHorizontal: 20, paddingVertical: 8 },

@@ -1,5 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppFonts } from '../../context/FontsContext';
 import type { DeviceTilt } from '../../hooks/useDeviceTilt';
 import { formatWeatherTag } from '../../services/weatherService';
@@ -11,6 +13,7 @@ import { ParallaxStampCard } from '../stamps/ParallaxStampCard';
 import { StampCard } from '../stamps/StampCard';
 import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
 import { POSTCARD_ASPECT } from './PostcardFront';
+import { ScratchRevealCard } from './ScratchRevealCard';
 
 interface Props {
   stamp: DraftStamp;
@@ -21,11 +24,24 @@ interface Props {
   onNoteCommit?: (note: string) => void;
   /** false para la exportación: la nota se muestra sin cursor ni teclado. */
   editable?: boolean;
+  /** Muestra el interruptor del modo "Postal Misteriosa" raspable (false en exportación PNG). */
+  allowScratch?: boolean;
+  /** Notifica al contenedor cuando la capa raspable está activa para evitar volteos accidentales. */
+  onScratchModeChange?: (active: boolean) => void;
   /** Inclinación compartida desde InteractivePostcard para dar profundidad 2.5D a la estampilla. */
   tilt?: DeviceTilt;
 }
 
-export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable = true, tilt }: Props) {
+export function PostcardBack({
+  stamp,
+  width,
+  inkPlayKey,
+  onNoteCommit,
+  editable = true,
+  allowScratch = editable,
+  onScratchModeChange,
+  tilt,
+}: Props) {
   const fontsLoaded = useAppFonts();
   const propNote = stamp.note ?? '';
   const [draftNote, setDraftNote] = useState(propNote);
@@ -34,6 +50,9 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
     setPrevPropNote(propNote);
     setDraftNote(propNote);
   }
+  const [scratchActive, setScratchActive] = useState(false);
+  const [scratchKey, setScratchKey] = useState(0);
+
   const displayedNote = editable ? draftNote : propNote;
 
   const latest = useRef({ note: draftNote, saved: propNote, onNoteCommit });
@@ -50,6 +69,27 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
     }
   };
   useEffect(() => (editable ? commit : undefined), [editable]);
+
+  const activateScratch = () => {
+    Keyboard.dismiss();
+    if (editable) commit();
+    Haptics.selectionAsync().catch(() => undefined);
+    setScratchActive(true);
+    setScratchKey((k) => k + 1);
+    onScratchModeChange?.(true);
+  };
+
+  const resetScratch = () => {
+    Haptics.selectionAsync().catch(() => undefined);
+    setScratchKey((k) => k + 1);
+  };
+
+  const deactivateScratch = () => {
+    Haptics.selectionAsync().catch(() => undefined);
+    setScratchActive(false);
+    onScratchModeChange?.(false);
+  };
+
   const height = width / POSTCARD_ASPECT;
   const pad = width * 0.04;
   const stampW = width * 0.2;
@@ -57,22 +97,69 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
   const { location } = stamp;
   const seed = stamp.id ?? stamp.timestamp;
   const variant = stamp.postmarkStyle ?? 'classic';
+  const controlFontSize = Math.max(8.5, Math.min(11, width * 0.025));
 
   return (
     <View style={[styles.card, { width, height, padding: pad }]}>
       <View style={styles.left}>
         <Text style={[styles.heading, fontsLoaded ? styles.headingFont : null, { fontSize: width * 0.03 }]}>NOTA DE VIAJE</Text>
-        <TextInput
-          style={[styles.note, fontsLoaded ? styles.noteFont : null, { fontSize: width * 0.052, lineHeight: width * 0.062 }]}
-          multiline
-          editable={editable}
-          value={displayedNote}
-          onChangeText={editable ? setDraftNote : undefined}
-          onBlur={editable ? commit : undefined}
-          placeholder={editable ? 'Querido(a)…' : ''}
-          placeholderTextColor={COLORS.inkPlaceholder}
-          maxLength={280}
-        />
+        <View style={styles.noteStage}>
+          <TextInput
+            style={[styles.note, fontsLoaded ? styles.noteFont : null, { fontSize: width * 0.052, lineHeight: width * 0.062 }]}
+            multiline
+            editable={editable && !scratchActive}
+            value={displayedNote}
+            onChangeText={editable ? setDraftNote : undefined}
+            onBlur={editable ? commit : undefined}
+            placeholder={editable || scratchActive ? 'Querido(a)…' : ''}
+            placeholderTextColor={COLORS.inkPlaceholder}
+            maxLength={280}
+          />
+          {allowScratch && scratchActive ? <ScratchRevealCard key={scratchKey} seed={seed} /> : null}
+        </View>
+        {allowScratch ? (
+          scratchActive ? (
+            <View style={styles.scratchRow}>
+              <Pressable
+                style={styles.scratchPill}
+                onPress={resetScratch}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel="Reiniciar tinta raspable"
+              >
+                <Ionicons name="refresh-outline" size={controlFontSize + 2} color={COLORS.inkSecondary} />
+                <Text style={[styles.scratchText, { fontSize: controlFontSize }]} numberOfLines={1}>
+                  Reiniciar
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.scratchPill}
+                onPress={deactivateScratch}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel="Mostrar mensaje sin capa raspable"
+              >
+                <Ionicons name="eye-outline" size={controlFontSize + 2} color={COLORS.inkSecondary} />
+                <Text style={[styles.scratchText, { fontSize: controlFontSize }]} numberOfLines={1}>
+                  Mostrar
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.scratchToggle}
+              onPress={activateScratch}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel="Ocultar mensaje con tinta raspable"
+            >
+              <Ionicons name="sparkles-outline" size={controlFontSize + 2} color={COLORS.inkSecondary} />
+              <Text style={[styles.scratchText, { fontSize: controlFontSize }]} numberOfLines={2}>
+                Ocultar mensaje con tinta raspable
+              </Text>
+            </Pressable>
+          )
+        ) : null}
       </View>
       <View style={[styles.divider, { top: pad, bottom: pad }]} />
       <View style={styles.right}>
@@ -145,8 +232,44 @@ const styles = StyleSheet.create({
   left: { flex: 1, paddingRight: 10 },
   heading: { color: COLORS.inkMuted, letterSpacing: 2, marginBottom: 4 },
   headingFont: { fontFamily: FONTS.editorial },
+  noteStage: { flex: 1, position: 'relative' },
   noteFont: { fontFamily: FONTS.handwriting },
   note: { flex: 1, color: COLORS.inkNote, fontFamily: FONTS.serif, textAlignVertical: 'top', padding: 0 },
+  scratchToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderExport,
+    backgroundColor: COLORS.paperStamp,
+    alignSelf: 'flex-start',
+  },
+  scratchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+  },
+  scratchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderExport,
+    backgroundColor: COLORS.paperStamp,
+  },
+  scratchText: {
+    color: COLORS.inkSecondary,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
   divider: { position: 'absolute', left: '50%', width: 1, backgroundColor: COLORS.border },
   right: { flex: 1, paddingLeft: 10, justifyContent: 'space-between' },
   addressBlock: { gap: 4 },

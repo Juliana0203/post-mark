@@ -45,6 +45,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
   const restTarget = useSharedValue(0);
   const [backVisible, setBackVisible] = useState(false);
   const [inkKey, setInkKey] = useState(0);
+  const [scratchMode, setScratchMode] = useState(false);
 
   const onSettled = useCallback(() => {
     medium();
@@ -88,8 +89,11 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
     [animateTo, flipRotation, restTarget],
   );
 
+  const flipGestureEnabled = !(backVisible && scratchMode);
+
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
+      .enabled(flipGestureEnabled)
       .activeOffsetX([-10, 10])
       .failOffsetY([-24, 24])
       .onStart(() => {
@@ -111,7 +115,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
       });
 
     const tap = Gesture.Tap()
-      .enabled(tapToFlip)
+      .enabled(tapToFlip && flipGestureEnabled)
       .maxDuration(250)
       .onEnd((_e, success) => {
         if (!success) return;
@@ -120,7 +124,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
       });
 
     return Gesture.Race(pan, tap);
-  }, [animateTo, flipRotation, restTarget, startRotation, tapToFlip, width]);
+  }, [animateTo, flipGestureEnabled, flipRotation, restTarget, startRotation, tapToFlip, width]);
 
   const frontStyle = useAnimatedStyle(() => ({
     transform: [
@@ -151,7 +155,15 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
           <PostcardSheenOverlay width={width} glarePosition={glarePosition} />
         </Animated.View>
         <Animated.View style={backStyle} pointerEvents={backVisible ? 'auto' : 'none'}>
-          <PostcardBack stamp={stamp} width={width} inkPlayKey={inkKey} onNoteCommit={onNoteCommit} tilt={tilt} />
+          <PostcardBack
+            stamp={stamp}
+            width={width}
+            inkPlayKey={inkKey}
+            onNoteCommit={onNoteCommit}
+            allowScratch
+            onScratchModeChange={setScratchMode}
+            tilt={tilt}
+          />
           <PostcardSheenOverlay width={width} glarePosition={glarePosition} />
         </Animated.View>
       </View>
