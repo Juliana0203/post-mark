@@ -9,8 +9,7 @@ import type { DraftStamp, PendingCapture, PostmarkStyle, StampItem, StampPatch }
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
 import { PostcardCard } from './postcards/PostcardCard';
-import { HolographicShine } from './stamps/HolographicShine';
-import { StampCard, STAMP_ASPECT } from './stamps/StampCard';
+import { StampRevealAnimation } from './stamps/StampRevealAnimation';
 import { VintagePostmarkVariant } from './stamps/VintagePostmarkVariants';
 
 type ViewMode = 'stamp' | 'postcard';
@@ -41,6 +40,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>('stamp');
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [draftNote, setDraftNote] = useState(capture.note ?? '');
   const [draftStyle, setDraftStyle] = useState<PostmarkStyle>(capture.postmarkStyle ?? 'classic');
   const [draftFavorite, setDraftFavorite] = useState(false);
@@ -108,17 +108,17 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
       </View>
       <View style={styles.stage}>
         {mode === 'stamp' ? (
-          <View style={{ width: stampWidth, height: stampWidth * STAMP_ASPECT }}>
-            <HolographicShine width={stampWidth} height={stampWidth * STAMP_ASPECT} active={mode === 'stamp'}>
-              <StampCard
-                imageUri={capture.imageUri}
-                country={loc.country}
-                isoCountryCode={loc.isoCountryCode}
-                width={stampWidth}
-                seed={seed}
-              />
-            </HolographicShine>
-            <View pointerEvents="none" style={{ position: 'absolute', right: -postmarkSize * 0.3, bottom: -postmarkSize * 0.3 }}>
+          <StampRevealAnimation
+            width={stampWidth}
+            imageUri={capture.imageUri}
+            country={loc.country}
+            isoCountryCode={loc.isoCountryCode}
+            seed={seed}
+            postmarkOffset={postmarkSize * 0.3}
+            shineActive={mode === 'stamp' && revealed}
+            skipAnimation={revealed}
+            onRevealComplete={() => setRevealed(true)}
+            postmark={
               <VintagePostmarkVariant
                 variant={draftStyle}
                 cityName={loc.city}
@@ -128,8 +128,8 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
                 size={postmarkSize}
                 seed={seed}
               />
-            </View>
-          </View>
+            }
+          />
         ) : (
           <>
             <PostcardCard stamp={draftStamp} width={screenWidth * 0.9} />

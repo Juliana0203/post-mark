@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Rect, Text as SvgText } from 'react-native-svg';
 import { COLORS, FONTS } from '../../theme/tokens';
 import { getStampDenomination } from '../../utils/stampDenomination';
-import { StampPerforatedBorder } from './StampPerforatedBorder';
+import { StampPerforatedBorder, type PhotoRect } from './StampPerforatedBorder';
 
 interface Props {
   imageUri: string;
@@ -16,14 +16,17 @@ interface Props {
 
 export const STAMP_ASPECT = 1.32;
 
+/** Calcula el rectángulo exacto de la fotografía dentro del marco perforado. */
+export function getStampPhotoRect(width: number): PhotoRect {
+  const margin = width * 0.1;
+  return { x: margin, y: margin, width: width - margin * 2, height: width * 1.0 };
+}
+
 export const StampCard = memo(function StampCard({ imageUri, country, isoCountryCode, width, seed }: Props) {
   const height = width * STAMP_ASPECT;
   const margin = width * 0.1;
   const toothRadius = width * 0.026;
-  const photo = useMemo(
-    () => ({ x: margin, y: margin, width: width - margin * 2, height: width * 1.0 }),
-    [margin, width],
-  );
+  const photo = useMemo(() => getStampPhotoRect(width), [width]);
   const label = `POSTMARK • ${country.toUpperCase()}`;
   const value = getStampDenomination(isoCountryCode, seed ?? country);
   const fontSize = Math.min(width * 0.055, (width * 0.56) / (label.length * 0.62));
