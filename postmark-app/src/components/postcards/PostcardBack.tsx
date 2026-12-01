@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { StampCard } from '../stamps/StampCard';
 import { AnimatedInkStamp } from '../stamps/AnimatedInkStamp';
@@ -9,7 +9,6 @@ import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmark
 import { postalCoordinates } from '../../utils/coordinateFormatter';
 import { POSTCARD_ASPECT, type StampData } from './PostcardFront';
 
-const INK = '#3A3633';
 const NOTE_INK = '#1A365D';
 
 interface Props {
@@ -27,8 +26,10 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
   const [fontsLoaded] = useFonts({ Caveat_500Medium, Marcellus_400Regular });
   const [note, setNote] = useState(stamp.note ?? '');
   const latest = useRef({ note, saved: stamp.note ?? '', onNoteCommit });
-  latest.current.note = note;
-  latest.current.onNoteCommit = onNoteCommit;
+  useEffect(() => {
+    latest.current.note = note;
+    latest.current.onNoteCommit = onNoteCommit;
+  }, [note, onNoteCommit]);
   const commit = () => {
     const c = latest.current;
     if (c.note !== c.saved) {

@@ -1,5 +1,5 @@
-﻿import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { saveStamp } from '../services/storageService';
@@ -31,10 +31,8 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>('stamp');
-  const [viewerOpen, setViewerOpen] = useState(false);
-  useEffect(() => {
-    if (!capture) setViewerOpen(false);
-  }, [capture]);
+  const [viewerCapture, setViewerCapture] = useState<PendingCapture | null>(null);
+  const viewerOpen = capture !== null && viewerCapture === capture;
   const { width: screenWidth } = useWindowDimensions();
 
   const collect = async () => {
@@ -62,7 +60,7 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
   return (
     <Modal visible={capture !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDiscard}>
       {viewerOpen && capture ? (
-        <PostcardViewerScreen stamp={{ ...capture, isFavorite: false }} onClose={() => setViewerOpen(false)} />
+        <PostcardViewerScreen stamp={{ ...capture, isFavorite: false }} onClose={() => setViewerCapture(null)} />
       ) : (
       <View style={styles.container}>
         {capture && loc && (
@@ -96,7 +94,7 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
               ) : (
                 <>
                   <PostcardCard stamp={{ ...capture, isFavorite: false }} width={screenWidth * 0.9} />
-                  <Pressable style={styles.viewerButton} onPress={() => setViewerOpen(true)}>
+                  <Pressable style={styles.viewerButton} onPress={() => setViewerCapture(capture)}>
                     <Ionicons name="expand-outline" size={16} color="#1F1F1F" />
                     <Text style={styles.viewerText}>Abrir visor interactivo</Text>
                   </Pressable>

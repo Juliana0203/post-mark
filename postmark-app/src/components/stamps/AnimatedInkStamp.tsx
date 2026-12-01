@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -41,7 +41,7 @@ export function AnimatedInkStamp({ playKey, variant = 'classic', ...postmark }: 
     () => scale.value <= 1 && !landed.value,
     (touched) => {
       if (touched) {
-        landed.value = true;
+        landed.set(true);
         scheduleOnRN(playStampThud);
       }
     },

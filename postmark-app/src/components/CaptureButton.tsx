@@ -1,4 +1,4 @@
-﻿import { useRef } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
 }
 
 export function CaptureButton({ onPress, disabled }: Props) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const animate = (to: number) =>
     Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
 

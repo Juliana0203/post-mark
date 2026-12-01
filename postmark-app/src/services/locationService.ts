@@ -1,4 +1,4 @@
-﻿import * as Location from 'expo-location';
+import * as Location from 'expo-location';
 import type { StampLocation } from '../types/stamp';
 
 export const UNKNOWN_LOCATION = 'Ubicación Desconocida';

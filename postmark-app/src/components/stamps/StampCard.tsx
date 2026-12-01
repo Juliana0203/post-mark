@@ -1,4 +1,4 @@
-﻿import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Rect, Text as SvgText } from 'react-native-svg';
 import { hashString } from '../../utils/seededRandom';
 import { StampPerforatedBorder } from './StampPerforatedBorder';

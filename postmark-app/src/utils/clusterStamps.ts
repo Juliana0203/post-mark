@@ -1,4 +1,4 @@
-﻿import type { StampRecord } from '../types/stamp';
+import type { StampRecord } from '../types/stamp';
 
 export interface StampCluster {
   /** Estable mientras los miembros no cambien. */

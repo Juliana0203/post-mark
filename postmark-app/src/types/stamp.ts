@@ -1,4 +1,4 @@
-﻿export interface StampLocation {
+export interface StampLocation {
   latitude: number;
   longitude: number;
   altitude?: number | null;

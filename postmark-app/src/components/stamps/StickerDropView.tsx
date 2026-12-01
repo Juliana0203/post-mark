@@ -1,4 +1,4 @@
-﻿import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Animated, {
   interpolate,
   useAnimatedReaction,
@@ -43,7 +43,7 @@ export function StickerDropView({ children, play, height = 90, onLanded }: Props
     () => progress.value >= 0.985 && !landed.value,
     (hit) => {
       if (hit) {
-        landed.value = true;
+        landed.set(true);
         scheduleOnRN(impact);
       }
     },

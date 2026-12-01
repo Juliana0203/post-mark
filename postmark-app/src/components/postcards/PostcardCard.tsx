@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable } from 'react-native';
 import { PostcardBack } from './PostcardBack';
 import { PostcardFront, POSTCARD_ASPECT, type StampData } from './PostcardFront';
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function PostcardCard({ stamp, width }: Props) {
-  const flip = useRef(new Animated.Value(0)).current;
+  const [flip] = useState(() => new Animated.Value(0));
   const [flipped, setFlipped] = useState(false);
   const height = width / POSTCARD_ASPECT;
 

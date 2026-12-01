@@ -1,4 +1,4 @@
-﻿import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
@@ -18,12 +18,14 @@ const PIN = 46;
 
 function StampPin({ stamp, selected, onPress }: { stamp: StampRecord; selected: boolean; onPress: () => void }) {
   // Los marcadores se rasterizan: hay que dejar que la imagen cargue y luego congelar la vista.
-  const [track, setTrack] = useState(true);
+  const currentKey = String(selected);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const track = settledKey !== currentKey;
+
   useEffect(() => {
-    setTrack(true);
-    const t = setTimeout(() => setTrack(false), 600);
+    const t = setTimeout(() => setSettledKey(currentKey), 600);
     return () => clearTimeout(t);
-  }, [selected]);
+  }, [currentKey]);
 
   return (
     <Marker
@@ -33,17 +35,18 @@ function StampPin({ stamp, selected, onPress }: { stamp: StampRecord; selected: 
       anchor={{ x: 0.5, y: 0.5 }}
     >
       <View style={[styles.pin, selected && styles.pinSelected]}>
-        <Image source={{ uri: stamp.imageUri }} style={styles.pinImage} onLoadEnd={() => setTrack(false)} />
+        <Image source={{ uri: stamp.imageUri }} style={styles.pinImage} onLoadEnd={() => setSettledKey(currentKey)} />
       </View>
     </Marker>
   );
 }
 
 function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () => void }) {
-  const [track, setTrack] = useState(true);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const track = settledKey !== cluster.key;
+
   useEffect(() => {
-    setTrack(true);
-    const t = setTimeout(() => setTrack(false), 700);
+    const t = setTimeout(() => setSettledKey(cluster.key), 700);
     return () => clearTimeout(t);
   }, [cluster.key]);
   const top = cluster.stamps[0];
@@ -62,7 +65,7 @@ function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () =
           {below ? <Image source={{ uri: below.imageUri }} style={styles.pinImage} /> : null}
         </View>
         <View style={styles.pin}>
-          <Image source={{ uri: top.imageUri }} style={styles.pinImage} onLoadEnd={() => setTrack(false)} />
+          <Image source={{ uri: top.imageUri }} style={styles.pinImage} onLoadEnd={() => setSettledKey(cluster.key)} />
         </View>
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{`x${cluster.stamps.length}`}</Text>

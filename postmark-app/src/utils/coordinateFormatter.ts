@@ -1,4 +1,4 @@
-﻿export function formatCoordinates(latitude: number, longitude: number): string {
+export function formatCoordinates(latitude: number, longitude: number): string {
   const part = (value: number, pos: string, neg: string) => {
     const abs = Math.abs(value);
     let deg = Math.floor(abs);

@@ -1,4 +1,4 @@
-﻿/** Hash de cadena (cyrb-like) → semilla de 32 bits. Determinista entre ejecuciones. */
+/** Hash de cadena (cyrb-like) → semilla de 32 bits. Determinista entre ejecuciones. */
 export function hashString(input: string): number {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {

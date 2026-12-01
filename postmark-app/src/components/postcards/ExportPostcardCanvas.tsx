@@ -1,4 +1,4 @@
-﻿import { forwardRef } from 'react';
+import { forwardRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PostcardBack } from './PostcardBack';
 import type { StampData } from './PostcardFront';

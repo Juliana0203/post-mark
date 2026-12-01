@@ -1,4 +1,4 @@
-﻿import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
+import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { reverseGeocodeStrict } from './locationService';
 import { getAllStamps, updateStamp } from './storageService';
 import { hasRealCoordinates } from '../utils/coordinateFormatter';

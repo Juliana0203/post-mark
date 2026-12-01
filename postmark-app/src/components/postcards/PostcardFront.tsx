@@ -1,4 +1,4 @@
-﻿import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import type { StampItem } from '../../types/stamp';
 
 export type StampData = Omit<StampItem, 'id'> & { id?: string };

@@ -1,4 +1,4 @@
-﻿import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path } from 'react-native-svg';
 
 export interface PhotoRect {

@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Mask, Path, Rect, Text as SvgText, TextPath, Defs } from 'react-native-svg';
 import { formatPostalDate } from '../../utils/dateFormatter';

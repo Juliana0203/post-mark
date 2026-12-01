@@ -1,4 +1,4 @@
-﻿import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -34,7 +34,6 @@ export function HolographicShine({
 }: Props) {
   const own = useDeviceTilt(active && !tilt);
   const { tiltX, tiltY } = tilt ?? own;
-  const strength = typeof intensity === 'number' ? intensity : intensity ? 1 : 0;
   const span = Math.max(width, height);
 
   const foil = useAnimatedStyle(() => ({

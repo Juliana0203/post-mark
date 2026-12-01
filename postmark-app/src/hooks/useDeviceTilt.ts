@@ -1,4 +1,4 @@
-﻿import { DeviceMotion } from 'expo-sensors';
+import { DeviceMotion } from 'expo-sensors';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useDerivedValue, useSharedValue, withSpring, type DerivedValue, type SharedValue } from 'react-native-reanimated';

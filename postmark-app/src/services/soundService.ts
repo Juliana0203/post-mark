@@ -1,4 +1,4 @@
-﻿import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
 type SoundName = 'thud' | 'rustle' | 'click';
