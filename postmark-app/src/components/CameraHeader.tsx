@@ -1,23 +1,52 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, FONTS } from '../theme/tokens';
+
+export type LocationPermissionStatus = 'pending' | 'granted' | 'denied';
 
 interface Props {
   city: string | null;
   country: string | null;
   stampCount: number;
+  locationStatus?: LocationPermissionStatus;
+  onPressLocation?: () => void;
 }
 
-export function CameraHeader({ city, country, stampCount }: Props) {
+export function CameraHeader({
+  city,
+  country,
+  stampCount,
+  locationStatus = 'pending',
+  onPressLocation,
+}: Props) {
   const { top } = useSafeAreaInsets();
-  const label = city ? [city, country].filter(Boolean).join(' · ') : 'Localizando…';
+  const isDenied = locationStatus === 'denied';
+  const label = isDenied
+    ? 'Sin ubicación'
+    : city
+      ? [city, country].filter(Boolean).join(' · ')
+      : 'Localizando…';
+
   return (
     <View style={[styles.bar, { paddingTop: top + 8 }]}>
-      <View style={styles.location}>
-        <Ionicons name="compass-outline" size={18} color={COLORS.paper} />
-        <Text style={styles.locationText} numberOfLines={1}>{label}</Text>
-      </View>
+      <Pressable
+        style={styles.location}
+        onPress={onPressLocation}
+        disabled={!onPressLocation}
+        hitSlop={8}
+        accessibilityRole={onPressLocation ? 'button' : 'text'}
+        accessibilityLabel={isDenied ? 'Ubicación desactivada, abrir ajustes' : label}
+      >
+        <Ionicons
+          name={isDenied ? 'location-outline' : 'compass-outline'}
+          size={18}
+          color={isDenied ? COLORS.paperHintOnDark : COLORS.paper}
+        />
+        <Text style={[styles.locationText, isDenied && styles.locationDenied]} numberOfLines={1}>
+          {label}
+        </Text>
+      </Pressable>
       <View style={styles.counter}>
         <Ionicons name="mail-outline" size={16} color={COLORS.ink} />
         <Text style={styles.counterText}>{stampCount}</Text>
@@ -34,10 +63,10 @@ const styles = StyleSheet.create({
   },
   location: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   locationText: { color: COLORS.paper, fontSize: 15, fontFamily: FONTS.serif, flexShrink: 1 },
+  locationDenied: { color: COLORS.paperHintOnDark },
   counter: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: COLORS.paper, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 12,
   },
   counterText: { color: COLORS.ink, fontWeight: '600' },
 });
-

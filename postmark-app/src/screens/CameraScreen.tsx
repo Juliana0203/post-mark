@@ -1,8 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CameraHeader } from '../components/CameraHeader';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { CameraHeader, type LocationPermissionStatus } from '../components/CameraHeader';
 import { CaptureButton } from '../components/CaptureButton';
 import { StampPreviewModal } from '../components/StampPreviewModal';
 import { EMPTY_LOCATION } from '../constants/location';
@@ -22,15 +22,18 @@ export function CameraScreen({ onCollected }: Props) {
   const cameraRef = useRef<CameraView>(null);
   const { stamps } = useStamps();
   const [permission, requestPermission] = useCameraPermissions();
-  const [locationGranted, setLocationGranted] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<LocationPermissionStatus>('pending');
   const [city, setCity] = useState<string | null>(null);
   const [country, setCountry] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [pending, setPending] = useState<PendingCapture | null>(null);
+  const locationGranted = locationStatus === 'granted';
 
   useEffect(() => {
     preloadSounds();
-    requestLocationPermission().then(setLocationGranted).catch(() => setLocationGranted(false));
+    requestLocationPermission()
+      .then((granted) => setLocationStatus(granted ? 'granted' : 'denied'))
+      .catch(() => setLocationStatus('denied'));
   }, []);
 
   // Indicador de ciudad en vivo
@@ -57,6 +60,17 @@ export function CameraScreen({ onCollected }: Props) {
       subscription?.remove();
     };
   }, [locationGranted]);
+
+  const promptLocationSettings = useCallback(() => {
+    Alert.alert(
+      'Ubicación desactivada',
+      'Activa el acceso a tu ubicación en Ajustes para certificar el lugar y las coordenadas en cada matasellos.',
+      [
+        { text: 'Ahora no', style: 'cancel' },
+        { text: 'Abrir Ajustes', onPress: () => void Linking.openSettings() },
+      ],
+    );
+  }, []);
 
   const capture = useCallback(async () => {
     if (capturing || !cameraRef.current) return;
@@ -89,11 +103,19 @@ export function CameraScreen({ onCollected }: Props) {
 
   if (!permission) return <View style={styles.center} />;
   if (!permission.granted) {
+    const permanentlyDenied = permission.canAskAgain === false;
     return (
       <View style={styles.center}>
-        <Text style={styles.message}>PostMark necesita tu cámara para crear estampillas.</Text>
-        <Pressable style={styles.permissionButton} onPress={requestPermission}>
-          <Text style={styles.permissionText}>Conceder acceso</Text>
+        <Text style={styles.message}>
+          {permanentlyDenied
+            ? 'El acceso a la cámara está desactivado. Actívalo en Ajustes para crear estampillas.'
+            : 'PostMark necesita tu cámara para crear estampillas.'}
+        </Text>
+        <Pressable
+          style={styles.permissionButton}
+          onPress={permanentlyDenied ? () => void Linking.openSettings() : requestPermission}
+        >
+          <Text style={styles.permissionText}>{permanentlyDenied ? 'Abrir Ajustes' : 'Conceder acceso'}</Text>
         </Pressable>
       </View>
     );
@@ -102,7 +124,13 @@ export function CameraScreen({ onCollected }: Props) {
   return (
     <View style={styles.container}>
       <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
-      <CameraHeader city={city} country={country} stampCount={stamps.length} />
+      <CameraHeader
+        city={city}
+        country={country}
+        stampCount={stamps.length}
+        locationStatus={locationStatus}
+        onPressLocation={locationStatus === 'denied' ? promptLocationSettings : undefined}
+      />
       <View style={styles.shutter}>
         <CaptureButton onPress={capture} disabled={capturing} />
       </View>
