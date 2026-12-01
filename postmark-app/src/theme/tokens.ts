@@ -26,6 +26,7 @@ export const COLORS = {
   borderExport: '#D9D1BF',
 
   crimson: '#8B1E2D',
+  routeTerracotta: '#8B3A3A',
   airmailNavy: '#1B2A5C',
   airmailBurgundy: '#7A1F2B',
 
