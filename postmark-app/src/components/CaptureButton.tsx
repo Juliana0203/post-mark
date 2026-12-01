@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { COLORS } from '../theme/tokens';
 
 interface Props {
@@ -7,21 +7,28 @@ interface Props {
   disabled?: boolean;
 }
 
+const SPRING = { damping: 16, stiffness: 320, mass: 0.6 };
+
 export function CaptureButton({ onPress, disabled }: Props) {
-  const [scale] = useState(() => new Animated.Value(1));
-  const animate = (to: number) =>
-    Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => animate(0.88)}
-      onPressOut={() => animate(1)}
+      onPressIn={() => {
+        scale.set(withSpring(0.88, SPRING));
+      }}
+      onPressOut={() => {
+        scale.set(withSpring(1, SPRING));
+      }}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel="Capturar foto"
     >
-      <Animated.View style={[styles.outer, { transform: [{ scale }], opacity: disabled ? 0.5 : 1 }]}>
+      <Animated.View style={[styles.outer, animatedStyle, { opacity: disabled ? 0.5 : 1 }]}>
         <View style={styles.inner} />
       </Animated.View>
     </Pressable>

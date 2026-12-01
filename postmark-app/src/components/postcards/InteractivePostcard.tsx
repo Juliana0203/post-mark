@@ -1,7 +1,6 @@
-import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
-import { View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { playPaperRustle } from '../../services/soundService';
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -12,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useDeviceTilt } from '../../hooks/useDeviceTilt';
+import { playPaperRustle } from '../../services/soundService';
 import type { DraftStamp } from '../../types/stamp';
 import { PostcardBack } from './PostcardBack';
 import { PostcardFront, POSTCARD_ASPECT } from './PostcardFront';
@@ -55,13 +55,16 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
     if (isBack) setInkKey((k) => k + 1);
   }, []);
 
-  const animateTo = (target: number, velocity = 0) => {
-    'worklet';
-    restTarget.value = target;
-    flipRotation.value = withSpring(target, { ...SPRING, velocity }, (finished) => {
-      if (finished) scheduleOnRN(onSettled);
-    });
-  };
+  const animateTo = useCallback(
+    (target: number, velocity = 0) => {
+      'worklet';
+      restTarget.value = target;
+      flipRotation.value = withSpring(target, { ...SPRING, velocity }, (finished) => {
+        if (finished) scheduleOnRN(onSettled);
+      });
+    },
+    [flipRotation, onSettled, restTarget],
+  );
 
   // Cada vez que se cruza un múltiplo de 90° impar (el "ecuador") cambia la cara visible.
   useAnimatedReaction(
@@ -70,44 +73,53 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
       if (previous === null || bucket === previous) return;
       scheduleOnRN(onCross, Math.abs(bucket % 2) === 1);
     },
+    [flipRotation, onCross],
   );
 
-  useImperativeHandle(ref, () => ({
-    flip: () => {
-      cancelAnimation(flipRotation);
-      animateTo(restTarget.value + 180);
-    },
-  }));
+  useImperativeHandle(
+    ref,
+    () => ({
+      flip: () => {
+        cancelAnimation(flipRotation);
+        animateTo(restTarget.value + 180);
+      },
+    }),
+    [animateTo, flipRotation, restTarget],
+  );
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .failOffsetY([-24, 24])
-    .onStart(() => {
-      cancelAnimation(flipRotation);
-      startRotation.value = restTarget.value;
-    })
-    .onUpdate((e) => {
-      // Resistencia: el giro sigue al dedo al 90 % y nunca pasa de media vuelta por gesto.
-      const delta = Math.max(-180, Math.min(180, (-e.translationX / width) * 180 * 0.9));
-      flipRotation.value = startRotation.value + delta;
-    })
-    .onEnd((e) => {
-      const far = Math.abs(e.translationX) > width * 0.3;
-      const fast = Math.abs(e.velocityX) > 800;
-      let dir = 0;
-      if (far) dir = e.translationX < 0 ? 1 : -1;
-      else if (fast) dir = e.velocityX < 0 ? 1 : -1;
-      animateTo(startRotation.value + dir * 180, (-e.velocityX / width) * 180);
-    });
+  const gesture = useMemo(() => {
+    const pan = Gesture.Pan()
+      .activeOffsetX([-10, 10])
+      .failOffsetY([-24, 24])
+      .onStart(() => {
+        cancelAnimation(flipRotation);
+        startRotation.value = restTarget.value;
+      })
+      .onUpdate((e) => {
+        // Resistencia: el giro sigue al dedo al 90 % y nunca pasa de media vuelta por gesto.
+        const delta = Math.max(-180, Math.min(180, (-e.translationX / width) * 180 * 0.9));
+        flipRotation.value = startRotation.value + delta;
+      })
+      .onEnd((e) => {
+        const far = Math.abs(e.translationX) > width * 0.3;
+        const fast = Math.abs(e.velocityX) > 800;
+        let dir = 0;
+        if (far) dir = e.translationX < 0 ? 1 : -1;
+        else if (fast) dir = e.velocityX < 0 ? 1 : -1;
+        animateTo(startRotation.value + dir * 180, (-e.velocityX / width) * 180);
+      });
 
-  const tap = Gesture.Tap()
-    .enabled(tapToFlip)
-    .maxDuration(250)
-    .onEnd((_e, success) => {
-      if (!success) return;
-      cancelAnimation(flipRotation);
-      animateTo(restTarget.value + 180);
-    });
+    const tap = Gesture.Tap()
+      .enabled(tapToFlip)
+      .maxDuration(250)
+      .onEnd((_e, success) => {
+        if (!success) return;
+        cancelAnimation(flipRotation);
+        animateTo(restTarget.value + 180);
+      });
+
+    return Gesture.Race(pan, tap);
+  }, [animateTo, flipRotation, restTarget, startRotation, tapToFlip, width]);
 
   const frontStyle = useAnimatedStyle(() => ({
     transform: [
@@ -131,7 +143,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
   }));
 
   return (
-    <GestureDetector gesture={Gesture.Race(pan, tap)}>
+    <GestureDetector gesture={gesture}>
       <View style={{ width, height }}>
         <Animated.View style={frontStyle} pointerEvents={backVisible ? 'none' : 'auto'}>
           <PostcardFront stamp={stamp} width={width} />

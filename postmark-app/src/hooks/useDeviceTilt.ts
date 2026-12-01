@@ -3,10 +3,12 @@ import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useDerivedValue, useSharedValue, withSpring, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 
-const MAX_X = 6;
-const MAX_Y = 8;
-const SPRING = { damping: 20, stiffness: 180, mass: 0.6 };
+export const MAX_TILT_X = 6;
+export const MAX_TILT_Y = 8;
+
+const RETURN_SPRING = { damping: 20, stiffness: 180, mass: 0.6 };
 const RAD = 180 / Math.PI;
+const SMOOTHING = 0.22;
 
 const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
 
@@ -26,7 +28,7 @@ export interface DeviceTilt {
 export function useDeviceTilt(active: boolean): DeviceTilt {
   const tiltX = useSharedValue(0);
   const tiltY = useSharedValue(0);
-  const glarePosition = useDerivedValue(() => Math.max(0, Math.min(100, 50 - (tiltY.value / MAX_Y) * 50)));
+  const glarePosition = useDerivedValue(() => Math.max(0, Math.min(100, 50 - (tiltY.value / MAX_TILT_Y) * 50)));
 
   useEffect(() => {
     let subscription: { remove: () => void } | null = null;
@@ -35,8 +37,8 @@ export function useDeviceTilt(active: boolean): DeviceTilt {
     const stop = () => {
       subscription?.remove();
       subscription = null;
-      tiltX.value = withSpring(0, SPRING);
-      tiltY.value = withSpring(0, SPRING);
+      tiltX.value = withSpring(0, RETURN_SPRING);
+      tiltY.value = withSpring(0, RETURN_SPRING);
     };
 
     const start = async () => {
@@ -57,13 +59,13 @@ export function useDeviceTilt(active: boolean): DeviceTilt {
         // La referencia deriva muy despacio para que el reposo vuelva al centro.
         base.beta += (rotation.beta - base.beta) * 0.002;
         base.gamma += (rotation.gamma - base.gamma) * 0.002;
-        const targetX = clamp((rotation.beta - base.beta) * RAD * 0.35, MAX_X);
-        const targetY = clamp((rotation.gamma - base.gamma) * RAD * 0.45, MAX_Y);
-        // Filtro de paso bajo + resorte para eliminar el ruido del sensor.
-        fx += (targetX - fx) * 0.25;
-        fy += (targetY - fy) * 0.25;
-        tiltX.value = withSpring(fx, SPRING);
-        tiltY.value = withSpring(fy, SPRING);
+        const targetX = clamp((rotation.beta - base.beta) * RAD * 0.35, MAX_TILT_X);
+        const targetY = clamp((rotation.gamma - base.gamma) * RAD * 0.45, MAX_TILT_Y);
+        // Filtro EMA directo en 60 Hz: suaviza el ruido sin crear 120 resortes/seg.
+        fx += (targetX - fx) * SMOOTHING;
+        fy += (targetY - fy) * SMOOTHING;
+        tiltX.value = fx;
+        tiltY.value = fy;
       });
     };
 

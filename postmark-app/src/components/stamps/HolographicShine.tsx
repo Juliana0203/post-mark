@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
-import { useDeviceTilt, type DeviceTilt } from '../../hooks/useDeviceTilt';
+import { MAX_TILT_X, MAX_TILT_Y, useDeviceTilt, type DeviceTilt } from '../../hooks/useDeviceTilt';
 
 interface Props {
   width: number;
@@ -17,9 +17,6 @@ interface Props {
   active?: boolean;
   style?: StyleProp<ViewStyle>;
 }
-
-const MAX_X = 6;
-const MAX_Y = 8;
 
 /** Envoltorio que superpone un foil dorado/tornasol que se desplaza y rota con la inclinación. */
 export function HolographicShine({
@@ -38,9 +35,9 @@ export function HolographicShine({
 
   const foil = useAnimatedStyle(() => ({
     transform: [
-      { translateX: interpolate(tiltY.value, [-MAX_Y, MAX_Y], [span * 0.6, -span * 0.6]) },
-      { translateY: interpolate(tiltX.value, [-MAX_X, MAX_X], [span * 0.4, -span * 0.4]) },
-      { rotate: `${interpolate(tiltY.value, [-MAX_Y, MAX_Y], [-25, 25]) + 35}deg` },
+      { translateX: interpolate(tiltY.value, [-MAX_TILT_Y, MAX_TILT_Y], [span * 0.6, -span * 0.6]) },
+      { translateY: interpolate(tiltX.value, [-MAX_TILT_X, MAX_TILT_X], [span * 0.4, -span * 0.4]) },
+      { rotate: `${interpolate(tiltY.value, [-MAX_TILT_Y, MAX_TILT_Y], [-25, 25]) + 35}deg` },
     ],
   }));
 
