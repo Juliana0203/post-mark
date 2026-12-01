@@ -26,6 +26,7 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
   const [note, setNote] = useState(stamp.note ?? '');
   const [postmarkStyle, setPostmarkStyle] = useState<PostmarkStyle>(stamp.postmarkStyle ?? 'classic');
   const [toast, setToast] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -49,11 +50,19 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
     [stamp.id],
   );
 
-  // Cierra el teclado (confirma la nota) y deja que el lienzo se vuelva a pintar con ella.
+  // Cierra el teclado (confirma la nota), monta el lienzo bajo demanda y espera a que pinte.
   const beforeCapture = useCallback(async () => {
     Keyboard.dismiss();
-    await sleep(350);
+    await sleep(120);
+    setExporting(true);
+    await sleep(250);
   }, []);
+
+  const afterCapture = useCallback(() => {
+    setExporting(false);
+  }, []);
+
+  const currentStamp = { ...stamp, note, postmarkStyle };
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -64,7 +73,7 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
       <View style={styles.stage}>
         <InteractivePostcard
           ref={postcard}
-          stamp={{ ...stamp, note, postmarkStyle }}
+          stamp={currentStamp}
           width={width * 0.92}
           tapToFlip={false}
           onNoteCommit={onNoteCommit}
@@ -82,7 +91,11 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
       <View style={[styles.actions, { bottom: bottom + 64 }]}>
         <PostcardActionsBar
           captureTarget={exportRef}
-          size={{ width: EXPORT_WIDTH, height: EXPORT_HEIGHT }} beforeCapture={beforeCapture} onToast={setToast} />
+          size={{ width: EXPORT_WIDTH, height: EXPORT_HEIGHT }}
+          beforeCapture={beforeCapture}
+          afterCapture={afterCapture}
+          onToast={setToast}
+        />
       </View>
 
       <View style={[styles.pill, { bottom: bottom + 20 }]}>
@@ -95,10 +108,12 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
         </Animated.View>
       ) : null}
 
-      {/* Fuera de pantalla: lienzo apaisado frente + dorso para la captura. */}
-      <View pointerEvents="none" style={styles.offscreen}>
-        <ExportPostcardCanvas ref={exportRef} key={`|`} stamp={{ ...stamp, note, postmarkStyle }} />
-      </View>
+      {/* Fuera de pantalla: montado bajo demanda solo durante la captura. */}
+      {exporting ? (
+        <View pointerEvents="none" style={styles.offscreen}>
+          <ExportPostcardCanvas ref={exportRef} stamp={currentStamp} />
+        </View>
+      ) : null}
     </GestureHandlerRootView>
   );
 }

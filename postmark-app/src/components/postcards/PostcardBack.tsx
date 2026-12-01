@@ -24,12 +24,21 @@ interface Props {
 
 export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable = true }: Props) {
   const [fontsLoaded] = useFonts({ Caveat_500Medium, Marcellus_400Regular });
-  const [note, setNote] = useState(stamp.note ?? '');
-  const latest = useRef({ note, saved: stamp.note ?? '', onNoteCommit });
+  const propNote = stamp.note ?? '';
+  const [draftNote, setDraftNote] = useState(propNote);
+  const [prevPropNote, setPrevPropNote] = useState(propNote);
+  if (propNote !== prevPropNote) {
+    setPrevPropNote(propNote);
+    setDraftNote(propNote);
+  }
+  const displayedNote = editable ? draftNote : propNote;
+
+  const latest = useRef({ note: draftNote, saved: propNote, onNoteCommit });
   useEffect(() => {
-    latest.current.note = note;
+    latest.current.note = draftNote;
+    latest.current.saved = propNote;
     latest.current.onNoteCommit = onNoteCommit;
-  }, [note, onNoteCommit]);
+  }, [draftNote, propNote, onNoteCommit]);
   const commit = () => {
     const c = latest.current;
     if (c.note !== c.saved) {
@@ -37,7 +46,7 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
       c.onNoteCommit?.(c.note);
     }
   };
-  useEffect(() => commit, []);
+  useEffect(() => (editable ? commit : undefined), [editable]);
   const height = width / POSTCARD_ASPECT;
   const pad = width * 0.04;
   const stampW = width * 0.2;
@@ -54,10 +63,10 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
           style={[styles.note, fontsLoaded ? styles.noteFont : null, { fontSize: width * 0.052, lineHeight: width * 0.062 }]}
           multiline
           editable={editable}
-          value={note}
-          onChangeText={setNote}
-          onBlur={commit}
-          placeholder="Querido(a)…"
+          value={displayedNote}
+          onChangeText={editable ? setDraftNote : undefined}
+          onBlur={editable ? commit : undefined}
+          placeholder={editable ? 'Querido(a)…' : ''}
           placeholderTextColor="#A39B8E"
           maxLength={280}
         />

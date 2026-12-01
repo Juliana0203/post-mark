@@ -15,14 +15,16 @@ interface Props {
   captureTarget: RefObject<unknown>;
   /** Tamaño lógico del lienzo; la imagen sale a 3×. */
   size?: CaptureSize;
-  /** Se espera antes de capturar (p. ej. confirmar la nota en edición). */
+  /** Se espera antes de capturar (p. ej. confirmar la nota y montar el lienzo). */
   beforeCapture?: () => Promise<void>;
+  /** Se llama al terminar la captura (p. ej. desmontar el lienzo fuera de pantalla). */
+  afterCapture?: () => void;
   onToast: (message: string) => void;
 }
 
 type Action = 'share' | 'save';
 
-export function PostcardActionsBar({ captureTarget, size, beforeCapture, onToast }: Props) {
+export function PostcardActionsBar({ captureTarget, size, beforeCapture, afterCapture, onToast }: Props) {
   const [busy, setBusy] = useState<Action | null>(null);
   const lock = useRef(false);
 
@@ -33,8 +35,12 @@ export function PostcardActionsBar({ captureTarget, size, beforeCapture, onToast
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     let uri: string | null = null;
     try {
-      await beforeCapture?.();
-      uri = await captureViewAsImage(captureTarget, size);
+      try {
+        await beforeCapture?.();
+        uri = await captureViewAsImage(captureTarget, size);
+      } finally {
+        afterCapture?.();
+      }
       if (action === 'share') {
         if (!(await sharePostcardImage(uri))) onToast('Este dispositivo no permite compartir.');
       } else {
