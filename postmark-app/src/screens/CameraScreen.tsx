@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraHeader } from '../components/CameraHeader';
 import { CaptureButton } from '../components/CaptureButton';
-import { StampPreviewModal, type PendingCapture } from '../components/StampPreviewModal';
+import { StampPreviewModal } from '../components/StampPreviewModal';
 import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } from '../services/locationService';
 import { playShutterClick, preloadSounds } from '../services/soundService';
 import { getStamps } from '../services/storageService';
-import type { StampItem, StampLocation } from '../types/stamp';
+import type { PendingCapture, StampItem, StampLocation } from '../types/stamp';
 
 interface Props {
   /** Se llama tras coleccionar una estampilla (p. ej. para llevar al pasaporte). */

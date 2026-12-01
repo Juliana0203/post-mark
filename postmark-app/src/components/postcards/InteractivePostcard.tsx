@@ -12,8 +12,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useDeviceTilt } from '../../hooks/useDeviceTilt';
+import type { DraftStamp } from '../../types/stamp';
 import { PostcardBack } from './PostcardBack';
-import { PostcardFront, POSTCARD_ASPECT, type StampData } from './PostcardFront';
+import { PostcardFront, POSTCARD_ASPECT } from './PostcardFront';
 import { PostcardSheenOverlay } from './PostcardSheenOverlay';
 
 export interface InteractivePostcardHandle {
@@ -21,7 +22,7 @@ export interface InteractivePostcardHandle {
 }
 
 interface Props {
-  stamp: StampData;
+  stamp: DraftStamp;
   width: number;
   /** Activa el giroscopio (pásalo en false cuando la postal no sea visible). */
   active?: boolean;

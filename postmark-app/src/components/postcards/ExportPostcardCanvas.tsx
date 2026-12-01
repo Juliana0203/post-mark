@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import type { DraftStamp } from '../../types/stamp';
 import { PostcardBack } from './PostcardBack';
-import type { StampData } from './PostcardFront';
 import { StampCard } from '../stamps/StampCard';
 
 export const EXPORT_WIDTH = 700;
@@ -11,7 +11,7 @@ const STAMP_W = 190;
 const BACK_W = EXPORT_WIDTH - PAD * 2 - STAMP_W - 24;
 
 interface Props {
-  stamp: StampData;
+  stamp: DraftStamp;
 }
 
 /** Lienzo apaisado frente + dorso, pensado para capturarse con view-shot. */

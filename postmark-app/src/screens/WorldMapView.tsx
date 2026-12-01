@@ -6,17 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clusterStamps, MIN_CLUSTER_DELTA, type StampCluster } from '../utils/clusterStamps';
 import { hasRealCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
-import type { StampRecord } from '../types/stamp';
+import type { StampItem } from '../types/stamp';
 
 interface Props {
-  stamps: StampRecord[];
-  onOpen: (stamp: StampRecord) => void;
+  stamps: StampItem[];
+  onOpen: (stamp: StampItem) => void;
   onGoToCamera: () => void;
 }
 
 const PIN = 46;
 
-function StampPin({ stamp, selected, onPress }: { stamp: StampRecord; selected: boolean; onPress: () => void }) {
+function StampPin({ stamp, selected, onPress }: { stamp: StampItem; selected: boolean; onPress: () => void }) {
   // Los marcadores se rasterizan: hay que dejar que la imagen cargue y luego congelar la vista.
   const currentKey = String(selected);
   const [settledKey, setSettledKey] = useState<string | null>(null);

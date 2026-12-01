@@ -7,12 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EXPORT_HEIGHT, EXPORT_WIDTH, ExportPostcardCanvas } from '../components/postcards/ExportPostcardCanvas';
 import { InteractivePostcard, type InteractivePostcardHandle } from '../components/postcards/InteractivePostcard';
 import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
-import type { StampData } from '../components/postcards/PostcardFront';
-import { PostmarkStylePicker, type PostmarkStyle } from '../components/stamps/VintagePostmarkVariants';
+import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
 import { updateStamp, updateStampNote } from '../services/storageService';
+import type { DraftStamp, PostmarkStyle } from '../types/stamp';
 
 interface Props {
-  stamp: StampData;
+  stamp: DraftStamp;
   onClose: () => void;
 }
 

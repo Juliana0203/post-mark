@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { saveStamp } from '../services/storageService';
-import type { StampItem, StampLocation } from '../types/stamp';
+import type { PendingCapture, StampItem } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
 import { PostcardCard } from './postcards/PostcardCard';
@@ -13,13 +13,6 @@ import { StampCard, STAMP_ASPECT } from './stamps/StampCard';
 import { VintagePostmark } from './stamps/VintagePostmark';
 
 type ViewMode = 'stamp' | 'postcard';
-
-export interface PendingCapture {
-  imageUri: string;
-  timestamp: string;
-  location: StampLocation;
-  needsGeocoding?: boolean;
-}
 
 interface Props {
   capture: PendingCapture | null;

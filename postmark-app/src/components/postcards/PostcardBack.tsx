@@ -6,13 +6,14 @@ import { Caveat_500Medium } from '@expo-google-fonts/caveat';
 import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
 import { useFonts } from 'expo-font';
 import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
+import type { DraftStamp } from '../../types/stamp';
 import { postalCoordinates } from '../../utils/coordinateFormatter';
-import { POSTCARD_ASPECT, type StampData } from './PostcardFront';
+import { POSTCARD_ASPECT } from './PostcardFront';
 
 const NOTE_INK = '#1A365D';
 
 interface Props {
-  stamp: StampData;
+  stamp: DraftStamp;
   width: number;
   /** Si se define, el matasellos se estampa con animación cada vez que cambia (0 = oculto). */
   inkPlayKey?: number;

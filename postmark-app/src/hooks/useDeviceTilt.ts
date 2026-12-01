@@ -1,6 +1,6 @@
 import { DeviceMotion } from 'expo-sensors';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { useDerivedValue, useSharedValue, withSpring, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 
 const MAX_X = 6;
@@ -67,7 +67,7 @@ export function useDeviceTilt(active: boolean): DeviceTilt {
       });
     };
 
-    const sync = (state: string) => {
+    const sync = (state: AppStateStatus) => {
       if (active && state === 'active') void start();
       else stop();
     };

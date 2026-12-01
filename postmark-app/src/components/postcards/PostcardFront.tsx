@@ -1,10 +1,9 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
-import type { StampItem } from '../../types/stamp';
+import type { DraftStamp } from '../../types/stamp';
 
-export type StampData = Omit<StampItem, 'id'> & { id?: string };
 export const POSTCARD_ASPECT = 1.5;
 
-export function PostcardFront({ stamp, width }: { stamp: StampData; width: number }) {
+export function PostcardFront({ stamp, width }: { stamp: DraftStamp; width: number }) {
   const frame = width * 0.035;
   const { location } = stamp;
   const title = location.placeName ?? location.city;

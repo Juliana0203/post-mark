@@ -1,11 +1,11 @@
-import type { StampRecord } from '../types/stamp';
+import type { StampItem } from '../types/stamp';
 
 export interface StampCluster {
   /** Estable mientras los miembros no cambien. */
   key: string;
   latitude: number;
   longitude: number;
-  stamps: StampRecord[];
+  stamps: StampItem[];
 }
 
 /** Por debajo de este zoom (grados de latitud visibles) ya no se agrupa: se muestran los sellos sueltos. */
@@ -14,12 +14,12 @@ export const MIN_CLUSTER_DELTA = 0.002;
 const CLUSTER_FRACTION = 0.1;
 
 /** Agrupación voraz por cercanía en el plano lat/lon, proporcional al zoom actual. */
-export function clusterStamps(stamps: StampRecord[], longitudeDelta: number): StampCluster[] {
+export function clusterStamps(stamps: StampItem[], longitudeDelta: number): StampCluster[] {
   if (longitudeDelta <= MIN_CLUSTER_DELTA) {
     return stamps.map((s) => ({ key: s.id, latitude: s.location.latitude, longitude: s.location.longitude, stamps: [s] }));
   }
   const threshold = longitudeDelta * CLUSTER_FRACTION;
-  const groups: { lat: number; lon: number; stamps: StampRecord[] }[] = [];
+  const groups: { lat: number; lon: number; stamps: StampItem[] }[] = [];
   for (const stamp of stamps) {
     const { latitude, longitude } = stamp.location;
     const group = groups.find((g) => Math.hypot(g.lat - latitude, g.lon - longitude) <= threshold);

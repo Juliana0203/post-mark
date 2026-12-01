@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Mask, Path, Polygon, Rect, Circle, Text as SvgText } from 'react-native-svg';
 import { formatPostalDate } from '../../utils/dateFormatter';
 import { hashString, seededRandom } from '../../utils/seededRandom';
+import type { PostmarkStyle } from '../../types/stamp';
 import { VintagePostmark } from './VintagePostmark';
 
-export type PostmarkStyle = 'classic' | 'customs' | 'airmail';
+export type { PostmarkStyle };
 
 export const POSTMARK_STYLES: { id: PostmarkStyle; label: string }[] = [
   { id: 'classic', label: 'Clásico' },
@@ -16,7 +17,7 @@ export const POSTMARK_STYLES: { id: PostmarkStyle; label: string }[] = [
 const NAVY = '#1B2A5C';
 const BURGUNDY = '#7A1F2B';
 
-interface MarkProps {
+export interface PostmarkProps {
   cityName: string;
   countryName?: string;
   date: string | Date;
@@ -25,7 +26,7 @@ interface MarkProps {
   seed?: string;
 }
 
-interface Props extends MarkProps {
+interface Props extends PostmarkProps {
   variant: PostmarkStyle;
 }
 
@@ -105,7 +106,7 @@ function Stripes({ x, y, w, h, band }: { x: number; y: number; w: number; h: num
   );
 }
 
-function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: MarkProps) {
+function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: PostmarkProps) {
   const color = '#2B2622';
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
@@ -162,7 +163,7 @@ function CustomsPostmark({ cityName, countryName, date, size = 120, seed }: Mark
   );
 }
 
-function AirMailPostmark({ cityName, date, size = 120, seed }: MarkProps) {
+function AirMailPostmark({ cityName, date, size = 120, seed }: PostmarkProps) {
   const dateText = formatPostalDate(date);
   const key = seed ?? `${cityName}|${dateText}`;
   const W = size * 1.5;

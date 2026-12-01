@@ -7,9 +7,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { playStampThud } from '../../services/soundService';
-import { VintagePostmarkVariant, type PostmarkStyle } from './VintagePostmarkVariants';
-
-type PostmarkProps = Omit<Parameters<typeof VintagePostmarkVariant>[0], 'variant'>;
+import type { PostmarkStyle } from '../../types/stamp';
+import { VintagePostmarkVariant, type PostmarkProps } from './VintagePostmarkVariants';
 
 interface Props extends PostmarkProps {
   /** 0 = aún oculto; cada incremento reproduce de nuevo el estampado. */

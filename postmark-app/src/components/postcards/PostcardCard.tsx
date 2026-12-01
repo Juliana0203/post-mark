@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Animated, Pressable } from 'react-native';
+import type { DraftStamp } from '../../types/stamp';
 import { PostcardBack } from './PostcardBack';
-import { PostcardFront, POSTCARD_ASPECT, type StampData } from './PostcardFront';
+import { PostcardFront, POSTCARD_ASPECT } from './PostcardFront';
 
 interface Props {
-  stamp: StampData;
+  stamp: DraftStamp;
   width: number;
 }
 

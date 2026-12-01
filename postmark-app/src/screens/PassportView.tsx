@@ -6,13 +6,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { StampCard, STAMP_ASPECT } from '../components/stamps/StampCard';
 import { StickerDropView } from '../components/stamps/StickerDropView';
 import { UNKNOWN_COUNTRY } from '../services/storageService';
-import type { StampRecord } from '../types/stamp';
+import type { StampItem } from '../types/stamp';
 import { formatPostalDate } from '../utils/dateFormatter';
 
 interface Props {
-  stamps: StampRecord[];
-  onOpen: (stamp: StampRecord) => void;
-  onDelete: (stamp: StampRecord) => void;
+  stamps: StampItem[];
+  onOpen: (stamp: StampItem) => void;
+  onDelete: (stamp: StampItem) => void;
   onGoToCamera: () => void;
   /** Estampilla recién coleccionada: cae sobre su celda con animación. */
   highlightId?: string | null;
@@ -21,15 +21,15 @@ interface Props {
 interface Section {
   title: string;
   count: number;
-  data: StampRecord[][];
+  data: StampItem[][];
 }
 
 const COLUMNS = 2;
 const PAD = 20;
 const GAP = 18;
 
-function buildSections(stamps: StampRecord[]): Section[] {
-  const groups = new Map<string, StampRecord[]>();
+function buildSections(stamps: StampItem[]): Section[] {
+  const groups = new Map<string, StampItem[]>();
   for (const s of stamps) {
     const country = s.location.country?.trim() || UNKNOWN_COUNTRY;
     groups.set(country, [...(groups.get(country) ?? []), s]);
@@ -37,7 +37,7 @@ function buildSections(stamps: StampRecord[]): Section[] {
   return [...groups.entries()]
     .sort(([a], [b]) => (a === UNKNOWN_COUNTRY ? 1 : b === UNKNOWN_COUNTRY ? -1 : a.localeCompare(b, 'es')))
     .map(([title, items]) => {
-      const rows: StampRecord[][] = [];
+      const rows: StampItem[][] = [];
       for (let i = 0; i < items.length; i += COLUMNS) rows.push(items.slice(i, i + COLUMNS));
       return { title, count: items.length, data: rows };
     });
@@ -50,7 +50,7 @@ export function PassportView({ stamps, onOpen, onDelete, onGoToCamera, highlight
   const cellWidth = (width - PAD * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
   const stampWidth = cellWidth * 0.86;
 
-  const confirmDelete = (stamp: StampRecord) =>
+  const confirmDelete = (stamp: StampItem) =>
     Alert.alert('Eliminar estampilla', `¿Quitar el sello de ${stamp.location.city} de tu pasaporte?`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar', style: 'destructive', onPress: () => onDelete(stamp) },

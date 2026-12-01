@@ -11,7 +11,7 @@ import { PostcardViewerScreen } from '../screens/PostcardViewerScreen';
 import { WorldMapView } from '../screens/WorldMapView';
 import { onGeocodingUpdated, startOfflineGeocoding } from '../services/offlineQueueService';
 import { deleteStamp, getAllStamps } from '../services/storageService';
-import type { StampRecord } from '../types/stamp';
+import type { StampItem } from '../types/stamp';
 
 type Tab = 'camera' | 'passport' | 'map';
 
@@ -24,8 +24,8 @@ const TABS: { key: Tab; label: string; icon: 'camera' | 'book' | 'map' }[] = [
 export function MainNavigator() {
   const { bottom } = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('camera');
-  const [stamps, setStamps] = useState<StampRecord[]>([]);
-  const [viewing, setViewing] = useState<StampRecord | null>(null);
+  const [stamps, setStamps] = useState<StampItem[]>([]);
+  const [viewing, setViewing] = useState<StampItem | null>(null);
   const [newStampId, setNewStampId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function MainNavigator() {
     return () => clearTimeout(t);
   }, [newStampId]);
 
-  const onCollected = (stamp: StampRecord) => {
+  const onCollected = (stamp: StampItem) => {
     setNewStampId(stamp.id);
     setTab('passport');
   };
@@ -61,7 +61,7 @@ export function MainNavigator() {
     setTab(next);
   };
 
-  const remove = async (stamp: StampRecord) => {
+  const remove = async (stamp: StampItem) => {
     await deleteStamp(stamp.id).catch(() => undefined);
     reload();
   };

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
-import type { StampItem, StampRecord } from '../types/stamp';
+import type { StampItem, StampPatch } from '../types/stamp';
 
 const STORAGE_KEY = '@postmark_stamps';
 export const UNKNOWN_COUNTRY = 'Ubicación Desconocida';
@@ -17,25 +17,25 @@ function serialized<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function readAll(): Promise<StampRecord[]> {
+async function readAll(): Promise<StampItem[]> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StampRecord[]) : [];
+    return Array.isArray(parsed) ? (parsed as StampItem[]) : [];
   } catch {
     return [];
   }
 }
 
-const writeAll = (stamps: StampRecord[]) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stamps));
+const writeAll = (stamps: StampItem[]) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stamps));
 
 /** Más recientes primero. */
-export const getAllStamps = (): Promise<StampRecord[]> => readAll();
+export const getAllStamps = (): Promise<StampItem[]> => readAll();
 export const getStamps = getAllStamps;
 
-export async function getStampsByCountry(): Promise<Record<string, StampRecord[]>> {
-  const groups: Record<string, StampRecord[]> = {};
+export async function getStampsByCountry(): Promise<Record<string, StampItem[]>> {
+  const groups: Record<string, StampItem[]> = {};
   for (const stamp of await readAll()) {
     const country = stamp.location.country?.trim() || UNKNOWN_COUNTRY;
     (groups[country] ??= []).push(stamp);
@@ -63,7 +63,7 @@ export function saveStamp(stamp: Omit<StampItem, 'id'>): Promise<StampItem> {
   });
 }
 
-export function updateStamp(id: string, patch: Partial<Pick<StampRecord, 'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding'>>): Promise<void> {
+export function updateStamp(id: string, patch: StampPatch): Promise<void> {
   return serialized(async () => {
     const stamps = await readAll();
     await writeAll(stamps.map((s) => (s.id === id ? { ...s, ...patch } : s)));

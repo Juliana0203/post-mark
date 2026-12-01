@@ -1,3 +1,5 @@
+export type PostmarkStyle = 'classic' | 'customs' | 'airmail';
+
 export interface StampLocation {
   latitude: number;
   longitude: number;
@@ -16,10 +18,19 @@ export interface StampItem {
   isFavorite: boolean;
   /** Nota de viaje escrita en el dorso de la postal. */
   note?: string;
-  /** Estilo del matasellos elegido para el dorso (por defecto 'classic'). */
   /** true si la geocodificación inversa falló (sin red): solo hay coordenadas hasta recuperar la señal. */
   needsGeocoding?: boolean;
-  postmarkStyle?: 'classic' | 'customs' | 'airmail';
+  /** Estilo del matasellos elegido para el dorso (por defecto 'classic'). */
+  postmarkStyle?: PostmarkStyle;
 }
 
-export type StampRecord = StampItem;
+/** Campos actualizables de una estampilla ya guardada. */
+export type StampPatch = Partial<
+  Pick<StampItem, 'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding'>
+>;
+
+/** Estampilla persistida o borrador en vista previa (aún sin `id`). */
+export type DraftStamp = Omit<StampItem, 'id'> & { id?: string };
+
+/** Captura recién tomada antes de ser coleccionada. */
+export type PendingCapture = Omit<StampItem, 'id' | 'isFavorite'>;
