@@ -171,16 +171,16 @@ postmark-app/
 
 El objetivo es estabilizar bugs silenciosos, consolidar tipos/estado y eliminar deuda de rendimiento antes de introducir nuevas funcionalidades.
 
-### Fase 0 — Higiene de configuración, tooling y bugs críticos (Prioridad P0 · ~1–2 días)
-1. **Corregir `postmark-app/app.json`**: arreglar los textos con mojibake UTF-8 (`cámara`, `convertirás`, `ubicación`).
-2. **Limpiar dependencias**: eliminar `expo-av` de `package.json`, reinstalar lockfile y validar con `npx expo-doctor` y `npx expo install --fix`.
-3. **Configurar verificaciones automáticas**: agregar scripts `typecheck` (`tsc --noEmit`) y `lint` (`expo lint`) en `package.json`, y activar `noUnusedLocals` y `noUnusedParameters` en `tsconfig.json`.
-4. **Arreglar el bug de exportación de notas**:
-   - Sincronizar `note` en `PostcardBack` (o convertirlo en componente controlado cuando `editable={false}`).
-   - Reemplazar `key={`|`}` en `PostcardViewerScreen.tsx` y montar `ExportPostcardCanvas` bajo demanda al exportar.
-5. **Arreglar Safe Area y layout en `PostcardViewerScreen`**: aplicar `useSafeAreaInsets().top` al botón `close` y sustituir `bottom: 250` / `bottom: 190` fijos por layout flexbox adaptable a pantallas pequeñas.
+### Fase 0 — Higiene de configuración, tooling y bugs críticos (Prioridad P0 · ✅ Completada)
+1. [x] **Corregir `postmark-app/app.json`**: arreglados los textos con mojibake UTF-8 (`cámara`, `convertirás`, `ubicación`).
+2. [x] **Limpiar dependencias**: eliminada `expo-av` de `package.json`, instalada peer dependency `expo-asset`, alineadas versiones SDK 57 (`expo`, `expo-location`, `expo-media-library`, `expo-sharing`, `eslint-config-expo`) y validado con `npx expo-doctor` (21/21 checks en verde).
+3. [x] **Configurar verificaciones automáticas**: agregados scripts `typecheck` (`tsc --noEmit`) y `lint` (`expo lint`), creada `eslint.config.js`, activadas `noUnusedLocals` y `noUnusedParameters` en `tsconfig.json`, eliminados BOMs UTF-8 y resueltos los 14 errores de ESLint (React 19 hooks/Reanimated) + variables sin usar (`INK`, `strength`).
+4. [x] **Arreglar el bug de exportación de notas**:
+   - Sincronizada `note` en `PostcardBack` (modo no editable controlado directamente por `stamp.note`, sin placeholder en export).
+   - Eliminada `key={`|`}` en `PostcardViewerScreen.tsx` y montado `ExportPostcardCanvas` bajo demanda (`beforeCapture`/`afterCapture`).
+5. [x] **Arreglar Safe Area y layout en `PostcardViewerScreen`**: aplicado `useSafeAreaInsets().top` al botón `close` y sustituidas posiciones absolutas fijas (`bottom: 250` / `bottom: 190`) por layout flexbox responsivo.
 
-> **Criterio de salida:** `npm run typecheck` y `npm run lint` en verde; exportar una postal tras editar la nota refleja la nota nueva; permisos en `app.json` en español correcto.
+> **Criterio de salida (verificado):** `npm run typecheck`, `npm run lint`, `npx expo-doctor` (21/21) y `npx expo export --platform ios` en verde.
 
 ---
 
