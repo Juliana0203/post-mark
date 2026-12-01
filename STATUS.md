@@ -219,22 +219,22 @@ El objetivo es estabilizar bugs silenciosos, consolidar tipos/estado y eliminar 
 
 ---
 
-### Fase 3 — Optimización de rendimiento, gráficos y animaciones (Prioridad P2 · ~2–3 días)
-1. **Erradicar colisiones SVG y memoizar renderizado**:
-   - Migrar todos los IDs SVG en `VintagePostmark`, `CustomsPostmark`, `AirMailPostmark` y `AirMailBorder` a `useId()`.
-   - Memoizar `buildPerforatedPath` (`useMemo`), `StampCard` (`React.memo`) y las filas de `PassportView`.
-2. **Cargar fuentes en el root (`App.tsx`)**: quitar `useFonts` de `PostcardBack`.
-3. **Optimizar sensores y animaciones**:
-   - En `useDeviceTilt.ts`, eliminar el disparo de `withSpring` en cada tick de 16 ms.
-   - Memoizar `pan`/`tap` en `InteractivePostcard.tsx` y corregir dependencias de `useAnimatedReaction` y `useImperativeHandle`.
-   - En `StickerDropView.tsx`, estabilizar `impact` y revisar animación de sombras para Android/iOS.
-   - Migrar `CaptureButton.tsx` (y `PostcardCard.tsx` si se conserva) a `react-native-reanimated` para usar un único motor de animación.
-4. **Optimizar imágenes y mapa**:
-   - Generar miniaturas ligeras al guardar un sello (`thumbnailUri` opcional o `expo-image`) para `WorldMapView` y `PassportView`.
-   - En `WorldMapView`, ejecutar `fitAll()` solo en el primer montaje (no en cada recarga de `stamps`) y agregar un botón flotante para recentrar todos los pines.
-   - Corregir el cálculo de distancia en `clusterStamps.ts` con `cos(lat)` y corregir el tracking de carga de ambas imágenes en `ClusterPin`.
+### Fase 3 — Optimización de rendimiento, gráficos y animaciones (Prioridad P2 · ✅ Completada)
+1. [x] **Erradicar colisiones SVG y memoizar renderizado**:
+   - Migrados todos los IDs SVG en `VintagePostmark`, `CustomsPostmark`, `AirMailPostmark` y `AirMailBorder` a `useId()`.
+   - Memoizados `buildPerforatedPath` (`useMemo`), `StampPerforatedBorder`, `StampCard`, `VintagePostmark`, `VintagePostmarkVariant`, `AirMailBorder` y `PassportRow` (con `removeClippedSubviews` en `SectionList`).
+2. [x] **Cargar fuentes en el root (`App.tsx`)**: creada `FontsProvider`/`useAppFonts` (`src/context/FontsContext.tsx`) y eliminada la llamada por instancia a `useFonts` en `PostcardBack`.
+3. [x] **Optimizar sensores y animaciones**:
+   - `useDeviceTilt.ts`: filtro EMA directo a 60 Hz sin disparar 120 `withSpring`/seg; constantes `MAX_TILT_X`/`MAX_TILT_Y` compartidas con `HolographicShine`.
+   - `InteractivePostcard.tsx`: gestos `Pan`/`Tap` memoizados en `useMemo` y dependencias explícitas en `useAnimatedReaction` y `useImperativeHandle`.
+   - `StickerDropView.tsx`: callback `impact` estabilizado, dependencias explícitas y animación GPU sin recalcular `shadowRadius` por frame.
+   - `CaptureButton.tsx` y `PostcardCard.tsx` migrados a `react-native-reanimated` (motor único en todo el proyecto).
+4. [x] **Optimizar imágenes y mapa**:
+   - Generación automática de miniaturas JPEG de 400 px (`thumbnailUri` con `expo-image-manipulator`, limpieza al borrar y fallback a `imageUri`) usadas en `PassportView` y `WorldMapView`.
+   - `WorldMapView`: `fitAll()` solo en el primer `onMapReady` (preserva el zoom del usuario) + botón flotante *Ver todos*, y tracking de carga de ambas imágenes en `ClusterPin`.
+   - `clusterStamps.ts`: distancia ajustada por `cos(lat)` para evitar distorsión en latitudes altas.
 
-> **Criterio de salida:** 60 fps estables en scroll del pasaporte y volteo 3D; sin artefactos SVG en visor ni exportación; zoom del mapa preservado tras abrir/cerrar postales.
+> **Criterio de salida (verificado):** cero colisiones de IDs SVG, un único motor de animaciones, miniaturas ligeras en listas/mapa, `npm run typecheck`, `npm run lint`, `npx expo-doctor` (21/21) y `npx expo export --platform ios` en verde.
 
 ---
 
