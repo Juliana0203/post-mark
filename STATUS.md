@@ -184,21 +184,21 @@ El objetivo es estabilizar bugs silenciosos, consolidar tipos/estado y eliminar 
 
 ---
 
-### Fase 1 — Modelo de datos, estado centralizado y servicios robustos (Prioridad P1 · ~2–3 días)
-1. **Unificar tipos en `src/types/stamp.ts`**:
-   - Definir una única fuente de verdad para `PostmarkStyle`, `StampLocation`, `StampItem` y `DraftStamp` (eliminando `StampRecord`, `StampData` en `PostcardFront` y `PendingCapture` duplicado).
-   - Exportar `PostmarkProps` desde `VintagePostmarkVariants.tsx`.
-2. **Centralizar constantes y sistema de diseño (`src/theme/tokens.ts` y `src/constants/location.ts`)**:
-   - Unificar `UNKNOWN_LOCATION`, colores, radios y fuentes con fallback por plataforma (`Platform.select` para serif/mono en Android e iOS).
-3. **Endurecer servicios**:
-   - `storageService.ts`: comprobar `documentDirectory !== null`, sanitizar extensión de archivo, añadir un type guard al leer JSON de `AsyncStorage`, y eliminar código sin usar (`getStampsByCountry` o consumirla desde `PassportView`).
-   - `offlineQueueService.ts`: diferenciar error permanente (`'Sin resultados'`) para limpiar `needsGeocoding: false` y continuar la cola sin bloquearse.
-   - `soundService.ts`: esperar `await player.seekTo(0)` antes de `player.play()`, tipar con `AudioSource` y exponer `releaseSounds()`.
-   - `shareService.ts`: eliminar `RefObject<unknown>` / `as RefObject<never>` usando `RefObject<View | null>`.
-4. **Introducir un store/contexto `StampsProvider` (`useStamps`)**:
-   - Mantener los sellos en memoria sincronizados con `storageService` y `offlineQueueService`, eliminando el re-fetch en cada cambio de tab en `MainNavigator` y la lectura duplicada en `CameraScreen`.
+### Fase 1 — Modelo de datos, estado centralizado y servicios robustos (Prioridad P1 · ✅ Completada)
+1. [x] **Unificar tipos en `src/types/stamp.ts`**:
+   - Única fuente de verdad para `PostmarkStyle`, `StampLocation`, `StampItem`, `StampPatch`, `DraftStamp` y `PendingCapture` (eliminados `StampRecord` y `StampData` en `PostcardFront`).
+   - Exportada `PostmarkProps` desde `VintagePostmarkVariants.tsx`, tipado `AppStateStatus` en `useDeviceTilt.ts` y protegida `formatPostalDate` ante fechas inválidas.
+2. [x] **Centralizar constantes y sistema de diseño (`src/theme/tokens.ts` y `src/constants/location.ts`)**:
+   - Unificados `UNKNOWN_LOCATION`, `EMPTY_LOCATION`, paleta `COLORS` y fuentes `FONTS` con fallback por plataforma (`Platform.select` para serif/mono en Android e iOS).
+3. [x] **Endurecer servicios**:
+   - `storageService.ts`: comprobación de `documentDirectory !== null`, sanitización de extensión (`extractImageExtension`), type guard en runtime (`isValidStampItem`) al leer JSON de `AsyncStorage` y eliminación de exports muertos (`getStampsByCountry`, `getStamps`, `updateStampNote`).
+   - `locationService.ts` + `offlineQueueService.ts`: error tipado `NoGeocodeResultsError` para limpiar `needsGeocoding: false` y continuar la cola sin bloquearse ante ubicaciones sin dirección.
+   - `soundService.ts`: `await player.seekTo(0)` antes de `player.play()`, tipado `AudioSource` sin casts y `releaseSounds()`.
+   - `shareService.ts` + `PostcardActionsBar.tsx` + `CameraScreen.tsx`: eliminados los casts `RefObject<unknown>`, `as RefObject<never>` y `as StampLocation`.
+4. [x] **Introducir estado centralizado `StampsProvider` (`useStamps` en `src/context/StampsContext.tsx`)**:
+   - Estampillas en memoria sincronizadas con `storageService` y `offlineQueueService`, eliminando el re-fetch en cada cambio de tab en `MainNavigator` y la lectura duplicada en `CameraScreen`.
 
-> **Criterio de salida:** cero casts `as` innecesarios en `src/`, una sola lectura inicial de `AsyncStorage` al abrir la app y cola offline inmune a bloqueos por `"Sin resultados"`.
+> **Criterio de salida (verificado):** cero casts `as` inseguros en `src/`, una sola lectura inicial de `AsyncStorage`, cola offline inmune a `NoGeocodeResultsError`, `npm run typecheck`, `npm run lint` y `npx expo export --platform ios` en verde.
 
 ---
 
