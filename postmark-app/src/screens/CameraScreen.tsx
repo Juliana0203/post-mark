@@ -11,6 +11,7 @@ import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } fr
 import { playShutterClick, preloadSounds } from '../services/soundService';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem } from '../types/stamp';
+import { PostcardViewerScreen } from './PostcardViewerScreen';
 
 interface Props {
   /** Se llama tras coleccionar una estampilla (p. ej. para llevar al pasaporte). */
@@ -112,6 +113,9 @@ export function CameraScreen({ onCollected }: Props) {
           setPending(null);
           onCollected?.(item);
         }}
+        renderViewer={(draft, { onDraftChange, onClose }) => (
+          <PostcardViewerScreen stamp={draft} onDraftChange={onDraftChange} onClose={onClose} />
+        )}
       />
     </View>
   );

@@ -1,42 +1,75 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStamps } from '../context/StampsContext';
+import { discardTempImage } from '../services/shareService';
 import { COLORS, FONTS } from '../theme/tokens';
-import type { PendingCapture, StampItem } from '../types/stamp';
+import type { DraftStamp, PendingCapture, PostmarkStyle, StampItem, StampPatch } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
 import { PostcardCard } from './postcards/PostcardCard';
-import { PostcardViewerScreen } from '../screens/PostcardViewerScreen';
 import { HolographicShine } from './stamps/HolographicShine';
 import { StampCard, STAMP_ASPECT } from './stamps/StampCard';
-import { VintagePostmark } from './stamps/VintagePostmark';
+import { VintagePostmarkVariant } from './stamps/VintagePostmarkVariants';
 
 type ViewMode = 'stamp' | 'postcard';
+
+interface ViewerCallbacks {
+  onDraftChange: (patch: StampPatch) => void;
+  onClose: () => void;
+}
 
 interface Props {
   capture: PendingCapture | null;
   onDiscard: () => void;
   onSaved: (item: StampItem) => void;
+  /** Renderiza el visor interactivo sin invertir la dependencia componentes -> pantallas. */
+  renderViewer?: (stamp: DraftStamp, callbacks: ViewerCallbacks) => ReactNode;
 }
 
-export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
+interface ContentProps {
+  capture: PendingCapture;
+  onDiscard: () => void;
+  onSaved: (item: StampItem) => void;
+  renderViewer?: Props['renderViewer'];
+}
+
+function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: ContentProps) {
   const { collectStamp } = useStamps();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>('stamp');
-  const [viewerCapture, setViewerCapture] = useState<PendingCapture | null>(null);
-  const viewerOpen = capture !== null && viewerCapture === capture;
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [draftNote, setDraftNote] = useState(capture.note ?? '');
+  const [draftStyle, setDraftStyle] = useState<PostmarkStyle>(capture.postmarkStyle ?? 'classic');
+  const [draftFavorite, setDraftFavorite] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
 
+  const handleDraftChange = (patch: StampPatch) => {
+    if (patch.note !== undefined) setDraftNote(patch.note);
+    if (patch.postmarkStyle !== undefined) setDraftStyle(patch.postmarkStyle);
+    if (patch.isFavorite !== undefined) setDraftFavorite(patch.isFavorite);
+  };
+
+  const handleDiscard = () => {
+    if (saving) return;
+    void discardTempImage(capture.imageUri);
+    onDiscard();
+  };
+
   const collect = async () => {
-    if (!capture || saving) return;
+    if (saving) return;
     setSaving(true);
     setError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
     try {
-      const item = await collectStamp({ ...capture, isFavorite: false });
+      const item = await collectStamp({
+        ...capture,
+        note: draftNote.trim() ? draftNote : undefined,
+        postmarkStyle: draftStyle,
+        isFavorite: draftFavorite,
+      });
       onSaved(item);
     } catch {
       setError('No se pudo guardar la estampilla. Inténtalo de nuevo.');
@@ -45,76 +78,100 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
     }
   };
 
-  const loc = capture?.location;
-  const destination = loc ? loc.placeName ?? loc.city : '';
+  const loc = capture.location;
+  const destination = loc.placeName ?? loc.city;
   const stampWidth = screenWidth * 0.56;
   const postmarkSize = stampWidth * 0.6;
-  const seed = capture?.timestamp;
-  const coordinates = loc ? postalCoordinates(loc.latitude, loc.longitude) : '';
+  const seed = capture.timestamp;
+  const coordinates = postalCoordinates(loc.latitude, loc.longitude);
+  const draftStamp: DraftStamp = {
+    ...capture,
+    note: draftNote || undefined,
+    postmarkStyle: draftStyle,
+    isFavorite: draftFavorite,
+  };
+
+  if (viewerOpen && renderViewer) {
+    return <>{renderViewer(draftStamp, { onDraftChange: handleDraftChange, onClose: () => setViewerOpen(false) })}</>;
+  }
 
   return (
-    <Modal visible={capture !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onDiscard}>
-      {viewerOpen && capture ? (
-        <PostcardViewerScreen stamp={{ ...capture, isFavorite: false }} onClose={() => setViewerCapture(null)} />
-      ) : (
-      <View style={styles.container}>
-        {capture && loc && (
+    <View style={styles.container}>
+      <View style={styles.toggle}>
+        {(['stamp', 'postcard'] as const).map((m) => (
+          <Pressable key={m} onPress={() => setMode(m)} style={[styles.toggleItem, mode === m && styles.toggleActive]}>
+            <Text style={[styles.toggleText, mode === m && styles.toggleTextActive]}>
+              {m === 'stamp' ? 'Estampilla' : 'Postal'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.stage}>
+        {mode === 'stamp' ? (
+          <View style={{ width: stampWidth, height: stampWidth * STAMP_ASPECT }}>
+            <HolographicShine width={stampWidth} height={stampWidth * STAMP_ASPECT} active={mode === 'stamp'}>
+              <StampCard imageUri={capture.imageUri} country={loc.country} width={stampWidth} seed={seed} />
+            </HolographicShine>
+            <View pointerEvents="none" style={{ position: 'absolute', right: -postmarkSize * 0.3, bottom: -postmarkSize * 0.3 }}>
+              <VintagePostmarkVariant
+                variant={draftStyle}
+                cityName={loc.city}
+                countryName={loc.country}
+                date={capture.timestamp}
+                coordinatesText={coordinates}
+                size={postmarkSize}
+                seed={seed}
+              />
+            </View>
+          </View>
+        ) : (
           <>
-            <View style={styles.toggle}>
-              {(['stamp', 'postcard'] as const).map((m) => (
-                <Pressable key={m} onPress={() => setMode(m)} style={[styles.toggleItem, mode === m && styles.toggleActive]}>
-                  <Text style={[styles.toggleText, mode === m && styles.toggleTextActive]}>
-                    {m === 'stamp' ? 'Estampilla' : 'Postal'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <View style={styles.stage}>
-              {mode === 'stamp' ? (
-                <View style={{ width: stampWidth, height: stampWidth * STAMP_ASPECT }}>
-                  <HolographicShine width={stampWidth} height={stampWidth * STAMP_ASPECT} active={capture !== null && mode === 'stamp'}>
-                    <StampCard imageUri={capture.imageUri} country={loc.country} width={stampWidth} seed={seed} />
-                  </HolographicShine>
-                  <View pointerEvents="none" style={{ position: 'absolute', right: -postmarkSize * 0.3, bottom: -postmarkSize * 0.3 }}>
-                    <VintagePostmark
-                      cityName={loc.city}
-                      countryName={loc.country}
-                      date={capture.timestamp}
-                      coordinatesText={coordinates}
-                      size={postmarkSize}
-                      seed={seed}
-                    />
-                  </View>
-                </View>
-              ) : (
-                <>
-                  <PostcardCard stamp={{ ...capture, isFavorite: false }} width={screenWidth * 0.9} />
-                  <Pressable style={styles.viewerButton} onPress={() => setViewerCapture(capture)}>
-                    <Ionicons name="expand-outline" size={16} color={COLORS.ink} />
-                    <Text style={styles.viewerText}>Abrir visor interactivo</Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-            <View style={styles.label}>
-              <Text style={styles.destination} numberOfLines={1}>{destination}</Text>
-              <Text style={styles.meta}>{formatPostalDate(capture.timestamp)} · {coordinates}</Text>
-            </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <View style={styles.actions}>
-              <Pressable style={[styles.button, styles.secondary]} onPress={onDiscard} disabled={saving}>
-                <Ionicons name="close" size={18} color={COLORS.ink} />
-                <Text style={styles.secondaryText}>Descartar</Text>
+            <PostcardCard stamp={draftStamp} width={screenWidth * 0.9} />
+            {renderViewer ? (
+              <Pressable style={styles.viewerButton} onPress={() => setViewerOpen(true)}>
+                <Ionicons name="expand-outline" size={16} color={COLORS.ink} />
+                <Text style={styles.viewerText}>Abrir visor interactivo</Text>
               </Pressable>
-              <Pressable style={[styles.button, styles.primary]} onPress={collect} disabled={saving}>
-                {saving ? <ActivityIndicator color={COLORS.paper} /> : <Ionicons name="bookmark" size={18} color={COLORS.paper} />}
-                <Text style={styles.primaryText}>Coleccionar</Text>
-              </Pressable>
-            </View>
+            ) : null}
           </>
         )}
       </View>
-      )}
+      <View style={styles.label}>
+        <Text style={styles.destination} numberOfLines={1}>{destination}</Text>
+        <Text style={styles.meta}>{formatPostalDate(capture.timestamp)} · {coordinates}</Text>
+      </View>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <View style={styles.actions}>
+        <Pressable style={[styles.button, styles.secondary]} onPress={handleDiscard} disabled={saving}>
+          <Ionicons name="close" size={18} color={COLORS.ink} />
+          <Text style={styles.secondaryText}>Descartar</Text>
+        </Pressable>
+        <Pressable style={[styles.button, styles.primary]} onPress={collect} disabled={saving}>
+          {saving ? <ActivityIndicator color={COLORS.paper} /> : <Ionicons name="bookmark" size={18} color={COLORS.paper} />}
+          <Text style={styles.primaryText}>Coleccionar</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function StampPreviewModal({ capture, onDiscard, onSaved, renderViewer }: Props) {
+  const handleRequestClose = () => {
+    if (capture) void discardTempImage(capture.imageUri);
+    onDiscard();
+  };
+
+  return (
+    <Modal visible={capture !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleRequestClose}>
+      {capture ? (
+        <StampPreviewContent
+          key={`${capture.timestamp}:${capture.imageUri}`}
+          capture={capture}
+          onDiscard={onDiscard}
+          onSaved={onSaved}
+          renderViewer={renderViewer}
+        />
+      ) : null}
     </Modal>
   );
 }
@@ -143,7 +200,3 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: COLORS.ink },
   primaryText: { color: COLORS.paper, fontWeight: '600' },
 });
-
-
-
-

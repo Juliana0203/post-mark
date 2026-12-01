@@ -10,16 +10,18 @@ import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
 import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
 import { useStamps } from '../context/StampsContext';
 import { COLORS } from '../theme/tokens';
-import type { DraftStamp, PostmarkStyle } from '../types/stamp';
+import type { DraftStamp, PostmarkStyle, StampPatch } from '../types/stamp';
 
 interface Props {
   stamp: DraftStamp;
   onClose: () => void;
+  /** Recibe cambios cuando el visor se abre desde la vista previa (antes de coleccionar). */
+  onDraftChange?: (patch: StampPatch) => void;
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function PostcardViewerScreen({ stamp, onClose }: Props) {
+export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
   const { width } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const { patchStamp } = useStamps();
@@ -40,16 +42,18 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
     (value: string) => {
       setNote(value);
       if (stamp.id) void patchStamp(stamp.id, { note: value }).catch(() => undefined);
+      else onDraftChange?.({ note: value });
     },
-    [patchStamp, stamp.id],
+    [onDraftChange, patchStamp, stamp.id],
   );
 
   const onStyleChange = useCallback(
     (value: PostmarkStyle) => {
       setPostmarkStyle(value);
       if (stamp.id) void patchStamp(stamp.id, { postmarkStyle: value }).catch(() => undefined);
+      else onDraftChange?.({ postmarkStyle: value });
     },
-    [patchStamp, stamp.id],
+    [onDraftChange, patchStamp, stamp.id],
   );
 
   // Cierra el teclado (confirma la nota), monta el lienzo bajo demanda y espera a que pinte.

@@ -32,7 +32,7 @@ export function PostcardCard({ stamp, width }: Props) {
         <PostcardFront stamp={stamp} width={width} />
       </Animated.View>
       <Animated.View style={face(['180deg', '360deg'])}>
-        <PostcardBack stamp={stamp} width={width} />
+        <PostcardBack stamp={stamp} width={width} editable={false} />
       </Animated.View>
     </Pressable>
   );
