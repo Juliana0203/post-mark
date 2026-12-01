@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { saveStamp } from '../services/storageService';
+import { useStamps } from '../context/StampsContext';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
+  const { collectStamp } = useStamps();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>('stamp');
@@ -35,7 +36,7 @@ export function StampPreviewModal({ capture, onDiscard, onSaved }: Props) {
     setError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
     try {
-      const item = await saveStamp({ ...capture, isFavorite: false });
+      const item = await collectStamp({ ...capture, isFavorite: false });
       onSaved(item);
     } catch {
       setError('No se pudo guardar la estampilla. Inténtalo de nuevo.');

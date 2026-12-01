@@ -1,16 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStamps } from '../context/StampsContext';
 import { CameraScreen } from '../screens/CameraScreen';
 import { PassportView } from '../screens/PassportView';
 import { PostcardViewerScreen } from '../screens/PostcardViewerScreen';
 import { WorldMapView } from '../screens/WorldMapView';
-import { onGeocodingUpdated, startOfflineGeocoding } from '../services/offlineQueueService';
-import { deleteStamp, getAllStamps } from '../services/storageService';
 import { COLORS } from '../theme/tokens';
 import type { StampItem } from '../types/stamp';
 
@@ -24,10 +23,12 @@ const TABS: { key: Tab; label: string; icon: 'camera' | 'book' | 'map' }[] = [
 
 export function MainNavigator() {
   const { bottom } = useSafeAreaInsets();
+  const { stamps, removeStamp } = useStamps();
   const [tab, setTab] = useState<Tab>('camera');
-  const [stamps, setStamps] = useState<StampItem[]>([]);
-  const [viewing, setViewing] = useState<StampItem | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const [newStampId, setNewStampId] = useState<string | null>(null);
+
+  const viewing = viewingId ? stamps.find((s) => s.id === viewingId) ?? null : null;
 
   useEffect(() => {
     if (!newStampId) return;
@@ -40,22 +41,6 @@ export function MainNavigator() {
     setTab('passport');
   };
 
-  const reload = useCallback(() => {
-    getAllStamps().then(setStamps).catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    const stop = startOfflineGeocoding();
-    const off = onGeocodingUpdated(reload);
-    return () => {
-      stop();
-      off();
-    };
-  }, [reload]);
-
-  // Se relee al cambiar de pestaña para reflejar lo recién coleccionado.
-  useEffect(reload, [tab, reload]);
-
   const select = (next: Tab) => {
     if (next === tab) return;
     Haptics.selectionAsync().catch(() => undefined);
@@ -63,14 +48,11 @@ export function MainNavigator() {
   };
 
   const remove = async (stamp: StampItem) => {
-    await deleteStamp(stamp.id).catch(() => undefined);
-    reload();
+    await removeStamp(stamp.id).catch(() => undefined);
   };
 
-  const closeViewer = () => {
-    setViewing(null);
-    reload();
-  };
+  const openViewer = (stamp: StampItem) => setViewingId(stamp.id);
+  const closeViewer = () => setViewingId(null);
 
   return (
     <View style={styles.root}>
@@ -81,13 +63,13 @@ export function MainNavigator() {
         {tab === 'passport' ? (
           <PassportView
             stamps={stamps}
-            onOpen={setViewing}
+            onOpen={openViewer}
             onDelete={remove}
             onGoToCamera={() => select('camera')}
             highlightId={newStampId}
           />
         ) : null}
-        {tab === 'map' ? <WorldMapView stamps={stamps} onOpen={setViewing} onGoToCamera={() => select('camera')} /> : null}
+        {tab === 'map' ? <WorldMapView stamps={stamps} onOpen={openViewer} onGoToCamera={() => select('camera')} /> : null}
       </Animated.View>
 
       <View style={[styles.barWrap, { bottom: bottom + 12 }]} pointerEvents="box-none">

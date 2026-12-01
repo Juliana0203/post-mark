@@ -8,7 +8,7 @@ import { EXPORT_HEIGHT, EXPORT_WIDTH, ExportPostcardCanvas } from '../components
 import { InteractivePostcard, type InteractivePostcardHandle } from '../components/postcards/InteractivePostcard';
 import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
 import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
-import { updateStamp, updateStampNote } from '../services/storageService';
+import { useStamps } from '../context/StampsContext';
 import { COLORS } from '../theme/tokens';
 import type { DraftStamp, PostmarkStyle } from '../types/stamp';
 
@@ -22,6 +22,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export function PostcardViewerScreen({ stamp, onClose }: Props) {
   const { width } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
+  const { patchStamp } = useStamps();
   const postcard = useRef<InteractivePostcardHandle>(null);
   const exportRef = useRef<View>(null);
   const [note, setNote] = useState(stamp.note ?? '');
@@ -38,17 +39,17 @@ export function PostcardViewerScreen({ stamp, onClose }: Props) {
   const onNoteCommit = useCallback(
     (value: string) => {
       setNote(value);
-      if (stamp.id) void updateStampNote(stamp.id, value).catch(() => undefined);
+      if (stamp.id) void patchStamp(stamp.id, { note: value }).catch(() => undefined);
     },
-    [stamp.id],
+    [patchStamp, stamp.id],
   );
 
   const onStyleChange = useCallback(
     (value: PostmarkStyle) => {
       setPostmarkStyle(value);
-      if (stamp.id) void updateStamp(stamp.id, { postmarkStyle: value }).catch(() => undefined);
+      if (stamp.id) void patchStamp(stamp.id, { postmarkStyle: value }).catch(() => undefined);
     },
-    [stamp.id],
+    [patchStamp, stamp.id],
   );
 
   // Cierra el teclado (confirma la nota), monta el lienzo bajo demanda y espera a que pinte.

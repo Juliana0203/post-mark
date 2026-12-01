@@ -6,9 +6,9 @@ import { CameraHeader } from '../components/CameraHeader';
 import { CaptureButton } from '../components/CaptureButton';
 import { StampPreviewModal } from '../components/StampPreviewModal';
 import { EMPTY_LOCATION } from '../constants/location';
+import { useStamps } from '../context/StampsContext';
 import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } from '../services/locationService';
 import { playShutterClick, preloadSounds } from '../services/soundService';
-import { getAllStamps } from '../services/storageService';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { PendingCapture, StampItem } from '../types/stamp';
 
@@ -19,18 +19,17 @@ interface Props {
 
 export function CameraScreen({ onCollected }: Props) {
   const cameraRef = useRef<CameraView>(null);
+  const { stamps } = useStamps();
   const [permission, requestPermission] = useCameraPermissions();
   const [locationGranted, setLocationGranted] = useState(false);
   const [city, setCity] = useState<string | null>(null);
   const [country, setCountry] = useState<string | null>(null);
-  const [count, setCount] = useState(0);
   const [capturing, setCapturing] = useState(false);
   const [pending, setPending] = useState<PendingCapture | null>(null);
 
   useEffect(() => {
     preloadSounds();
     requestLocationPermission().then(setLocationGranted).catch(() => setLocationGranted(false));
-    getAllStamps().then((s) => setCount(s.length)).catch(() => undefined);
   }, []);
 
   // Indicador de ciudad en vivo
@@ -102,7 +101,7 @@ export function CameraScreen({ onCollected }: Props) {
   return (
     <View style={styles.container}>
       <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
-      <CameraHeader city={city} country={country} stampCount={count} />
+      <CameraHeader city={city} country={country} stampCount={stamps.length} />
       <View style={styles.shutter}>
         <CaptureButton onPress={capture} disabled={capturing} />
       </View>
@@ -110,7 +109,6 @@ export function CameraScreen({ onCollected }: Props) {
         capture={pending}
         onDiscard={() => setPending(null)}
         onSaved={(item) => {
-          setCount((c) => c + 1);
           setPending(null);
           onCollected?.(item);
         }}

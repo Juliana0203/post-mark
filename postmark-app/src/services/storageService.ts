@@ -110,8 +110,6 @@ export function updateStamp(id: string, patch: StampPatch): Promise<void> {
   });
 }
 
-export const updateStampNote = (id: string, note: string): Promise<void> => updateStamp(id, { note });
-
 export function deleteStamp(id: string): Promise<void> {
   return serialized(async () => {
     const stamps = await readAll();
