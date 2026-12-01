@@ -38,7 +38,8 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
   ref,
 ) {
   const height = width / POSTCARD_ASPECT;
-  const { tiltX, tiltY, glarePosition } = useDeviceTilt(active);
+  const tilt = useDeviceTilt(active);
+  const { tiltX, tiltY, glarePosition } = tilt;
   const flipRotation = useSharedValue(0);
   const startRotation = useSharedValue(0);
   const restTarget = useSharedValue(0);
@@ -150,7 +151,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
           <PostcardSheenOverlay width={width} glarePosition={glarePosition} />
         </Animated.View>
         <Animated.View style={backStyle} pointerEvents={backVisible ? 'auto' : 'none'}>
-          <PostcardBack stamp={stamp} width={width} inkPlayKey={inkKey} onNoteCommit={onNoteCommit} />
+          <PostcardBack stamp={stamp} width={width} inkPlayKey={inkKey} onNoteCommit={onNoteCommit} tilt={tilt} />
           <PostcardSheenOverlay width={width} glarePosition={glarePosition} />
         </Animated.View>
       </View>

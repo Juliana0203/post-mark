@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppFonts } from '../../context/FontsContext';
+import type { DeviceTilt } from '../../hooks/useDeviceTilt';
 import { COLORS, FONTS } from '../../theme/tokens';
 import type { DraftStamp } from '../../types/stamp';
 import { postalCoordinates } from '../../utils/coordinateFormatter';
 import { AnimatedInkStamp } from '../stamps/AnimatedInkStamp';
+import { ParallaxStampCard } from '../stamps/ParallaxStampCard';
 import { StampCard } from '../stamps/StampCard';
 import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
 import { POSTCARD_ASPECT } from './PostcardFront';
@@ -18,9 +20,11 @@ interface Props {
   onNoteCommit?: (note: string) => void;
   /** false para la exportación: la nota se muestra sin cursor ni teclado. */
   editable?: boolean;
+  /** Inclinación compartida desde InteractivePostcard para dar profundidad 2.5D a la estampilla. */
+  tilt?: DeviceTilt;
 }
 
-export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable = true }: Props) {
+export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable = true, tilt }: Props) {
   const fontsLoaded = useAppFonts();
   const propNote = stamp.note ?? '';
   const [draftNote, setDraftNote] = useState(propNote);
@@ -72,13 +76,25 @@ export function PostcardBack({ stamp, width, inkPlayKey, onNoteCommit, editable 
       <View style={[styles.divider, { top: pad, bottom: pad }]} />
       <View style={styles.right}>
         <View style={{ alignSelf: 'flex-end', transform: [{ rotate: '1.5deg' }] }}>
-          <StampCard
-            imageUri={stamp.imageUri}
-            country={location.country}
-            isoCountryCode={location.isoCountryCode}
-            width={stampW}
-            seed={seed}
-          />
+          {tilt ? (
+            <ParallaxStampCard
+              imageUri={stamp.imageUri}
+              country={location.country}
+              isoCountryCode={location.isoCountryCode}
+              width={stampW}
+              seed={seed}
+              tilt={tilt}
+              enableFrameTilt={false}
+            />
+          ) : (
+            <StampCard
+              imageUri={stamp.imageUri}
+              country={location.country}
+              isoCountryCode={location.isoCountryCode}
+              width={stampW}
+              seed={seed}
+            />
+          )}
         </View>
         <View style={styles.addressBlock}>
           {[0, 1, 2].map((i) => (

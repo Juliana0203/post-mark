@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useStampParallax } from '../../hooks/useStampParallax';
 import { COLORS } from '../../theme/tokens';
 import { HolographicShine } from './HolographicShine';
 import { getStampPhotoRect, STAMP_ASPECT, StampCard } from './StampCard';
@@ -46,7 +47,7 @@ interface Props {
   postmark: ReactNode;
   /** Desplazamiento desde la esquina inferior derecha para posicionar el matasellos. */
   postmarkOffset: number;
-  /** Activa el brillo holográfico con giroscopio. */
+  /** Activa el brillo holográfico y el parallax 2.5D con giroscopio. */
   shineActive?: boolean;
   /** Si true al montar, muestra el estado final revelado sin repetir la secuencia. */
   skipAnimation?: boolean;
@@ -71,6 +72,13 @@ export function StampRevealAnimation({
   // Se congela al montar para que actualizar `skipAnimation` tras el impacto no cancele el recoil.
   const [initialSkip] = useState(skipAnimation);
   const onCompleteRef = useRef(onRevealComplete);
+
+  const { tilt, innerPhotoStyle, outerFrameStyle } = useStampParallax({
+    active: shineActive,
+    photoWidth: photoRect.width,
+    photoHeight: photoRect.height,
+    enableFrameTilt: true,
+  });
 
   useEffect(() => {
     onCompleteRef.current = onRevealComplete;
@@ -187,44 +195,48 @@ export function StampRevealAnimation({
 
   return (
     <Animated.View style={[{ width, height }, stampContainerStyle]}>
-      <HolographicShine width={width} height={height} active={shineActive}>
-        <View style={{ width, height }}>
-          {/* Marco perforado de papel crema vacío (Fase 1) */}
-          <StampCard
-            imageUri=""
-            country={country}
-            isoCountryCode={isoCountryCode}
-            width={width}
-            seed={seed}
-          />
+      <Animated.View style={[{ width, height }, outerFrameStyle]}>
+        <HolographicShine width={width} height={height} active={shineActive} tilt={tilt}>
+          <View style={{ width, height }}>
+            {/* Marco perforado de papel crema vacío (Fase 1) */}
+            <StampCard
+              imageUri=""
+              country={country}
+              isoCountryCode={isoCountryCode}
+              width={width}
+              seed={seed}
+            />
 
-          {/* Ventana de revelado fotográfico alineada con photoRect (Fase 2) */}
-          <View
-            style={[
-              styles.photoWindow,
-              {
-                left: photoRect.x,
-                top: photoRect.y,
-                width: photoRect.width,
-                height: photoRect.height,
-              },
-            ]}
-          >
-            <Animated.View style={[StyleSheet.absoluteFill, photoLayerStyle]}>
-              <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            </Animated.View>
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sepiaAmber, sepiaAmberStyle]} />
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sepiaVeil, sepiaVeilStyle]} />
+            {/* Ventana de revelado fotográfico + profundidad parallax 2.5D (Fase 2) */}
+            <View
+              style={[
+                styles.photoWindow,
+                {
+                  left: photoRect.x,
+                  top: photoRect.y,
+                  width: photoRect.width,
+                  height: photoRect.height,
+                },
+              ]}
+            >
+              <Animated.View style={[StyleSheet.absoluteFill, photoLayerStyle]}>
+                <Animated.View style={[StyleSheet.absoluteFill, innerPhotoStyle]}>
+                  <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                </Animated.View>
+              </Animated.View>
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sepiaAmber, sepiaAmberStyle]} />
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sepiaVeil, sepiaVeilStyle]} />
+            </View>
           </View>
-        </View>
-      </HolographicShine>
+        </HolographicShine>
 
-      {/* Matasellos con caída seca e impacto háptico (Fase 3) */}
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.postmarkWrap, { right: -postmarkOffset, bottom: -postmarkOffset }, postmarkStyle]}
-      >
-        {postmark}
+        {/* Matasellos con caída seca e impacto háptico (Fase 3) */}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.postmarkWrap, { right: -postmarkOffset, bottom: -postmarkOffset }, postmarkStyle]}
+        >
+          {postmark}
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );
