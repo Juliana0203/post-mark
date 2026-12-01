@@ -6,6 +6,7 @@ import type { StampItem, StampPatch } from '../types/stamp';
 interface StampsContextValue {
   stamps: StampItem[];
   loading: boolean;
+  pendingGeocodingCount: number;
   refreshStamps: () => Promise<void>;
   collectStamp: (stamp: Omit<StampItem, 'id'>) => Promise<StampItem>;
   patchStamp: (id: string, patch: StampPatch) => Promise<void>;
@@ -67,9 +68,14 @@ export function StampsProvider({ children }: { children: ReactNode }) {
     setStamps((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
+  const pendingGeocodingCount = useMemo(
+    () => stamps.reduce((total, s) => (s.needsGeocoding ? total + 1 : total), 0),
+    [stamps],
+  );
+
   const value = useMemo<StampsContextValue>(
-    () => ({ stamps, loading, refreshStamps, collectStamp, patchStamp, removeStamp }),
-    [stamps, loading, refreshStamps, collectStamp, patchStamp, removeStamp],
+    () => ({ stamps, loading, pendingGeocodingCount, refreshStamps, collectStamp, patchStamp, removeStamp }),
+    [stamps, loading, pendingGeocodingCount, refreshStamps, collectStamp, patchStamp, removeStamp],
   );
 
   return <StampsContext.Provider value={value}>{children}</StampsContext.Provider>;

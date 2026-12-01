@@ -23,7 +23,7 @@ const TABS: { key: Tab; label: string; icon: 'camera' | 'book' | 'map' }[] = [
 
 export function MainNavigator() {
   const { bottom } = useSafeAreaInsets();
-  const { stamps, removeStamp } = useStamps();
+  const { stamps, pendingGeocodingCount, removeStamp } = useStamps();
   const [tab, setTab] = useState<Tab>('camera');
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [newStampId, setNewStampId] = useState<string | null>(null);
@@ -67,9 +67,17 @@ export function MainNavigator() {
             onDelete={remove}
             onGoToCamera={() => select('camera')}
             highlightId={newStampId}
+            pendingGeocodingCount={pendingGeocodingCount}
           />
         ) : null}
-        {tab === 'map' ? <WorldMapView stamps={stamps} onOpen={openViewer} onGoToCamera={() => select('camera')} /> : null}
+        {tab === 'map' ? (
+          <WorldMapView
+            stamps={stamps}
+            onOpen={openViewer}
+            onGoToCamera={() => select('camera')}
+            pendingGeocodingCount={pendingGeocodingCount}
+          />
+        ) : null}
       </Animated.View>
 
       <View style={[styles.barWrap, { bottom: bottom + 12 }]} pointerEvents="box-none">

@@ -13,6 +13,7 @@ interface Props {
   stamps: StampItem[];
   onOpen: (stamp: StampItem) => void;
   onGoToCamera: () => void;
+  pendingGeocodingCount?: number;
 }
 
 const PIN = 46;
@@ -76,7 +77,7 @@ function ClusterPin({ cluster, onPress }: { cluster: StampCluster; onPress: () =
   );
 }
 
-export function WorldMapView({ stamps, onOpen, onGoToCamera }: Props) {
+export function WorldMapView({ stamps, onOpen, onGoToCamera, pendingGeocodingCount = 0 }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -161,6 +162,15 @@ export function WorldMapView({ stamps, onOpen, onGoToCamera }: Props) {
             <Text style={styles.bannerLink}>Tomar una foto</Text>
           </Pressable>
         </View>
+      ) : pendingGeocodingCount > 0 ? (
+        <View style={[styles.pendingPill, { top: top + 12 }]}>
+          <Ionicons name="cloud-offline-outline" size={14} color={COLORS.inkSecondary} />
+          <Text style={styles.pendingPillText}>
+            {pendingGeocodingCount === 1
+              ? '1 sello esperando señal para ubicar'
+              : `${pendingGeocodingCount} sellos esperando señal para ubicar`}
+          </Text>
+        </View>
       ) : null}
 
       {selected ? (
@@ -202,6 +212,11 @@ const styles = StyleSheet.create({
   },
   bannerText: { fontFamily: FONTS.serif, color: COLORS.inkDark },
   bannerLink: { color: COLORS.crimson, fontWeight: '600' },
+  pendingPill: {
+    position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: COLORS.overlayBanner, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8,
+  },
+  pendingPillText: { fontSize: 12, color: COLORS.inkSecondary },
   sheet: {
     position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: COLORS.paper, borderRadius: 16, padding: 12,

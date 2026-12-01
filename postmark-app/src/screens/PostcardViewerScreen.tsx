@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -29,6 +30,7 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
   const exportRef = useRef<View>(null);
   const [note, setNote] = useState(stamp.note ?? '');
   const [postmarkStyle, setPostmarkStyle] = useState<PostmarkStyle>(stamp.postmarkStyle ?? 'classic');
+  const [isFavorite, setIsFavorite] = useState(stamp.isFavorite);
   const [toast, setToast] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -56,6 +58,14 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     [onDraftChange, patchStamp, stamp.id],
   );
 
+  const toggleFavorite = useCallback(() => {
+    const next = !isFavorite;
+    setIsFavorite(next);
+    Haptics.selectionAsync().catch(() => undefined);
+    if (stamp.id) void patchStamp(stamp.id, { isFavorite: next }).catch(() => undefined);
+    else onDraftChange?.({ isFavorite: next });
+  }, [isFavorite, onDraftChange, patchStamp, stamp.id]);
+
   // Cierra el teclado (confirma la nota), monta el lienzo bajo demanda y espera a que pinte.
   const beforeCapture = useCallback(async () => {
     Keyboard.dismiss();
@@ -68,14 +78,28 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     setExporting(false);
   }, []);
 
-  const currentStamp = { ...stamp, note, postmarkStyle };
+  const currentStamp = { ...stamp, note, postmarkStyle, isFavorite };
   const cardWidth = Math.min(width * 0.92, 460);
 
   return (
     <GestureHandlerRootView style={styles.root}>
       <View style={[styles.topBar, { paddingTop: top + 12 }]}>
-        <Pressable style={styles.close} onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar visor">
+        <Pressable style={styles.iconButton} onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar visor">
           <Ionicons name="close" size={22} color={COLORS.paperLightOnDark} />
+        </Pressable>
+        <Pressable
+          style={styles.iconButton}
+          onPress={toggleFavorite}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isFavorite }}
+          accessibilityLabel={isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+        >
+          <Ionicons
+            name={isFavorite ? 'heart' : 'heart-outline'}
+            size={21}
+            color={isFavorite ? COLORS.crimson : COLORS.paperLightOnDark}
+          />
         </Pressable>
       </View>
 
@@ -128,8 +152,8 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.darkStage },
-  topBar: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
-  close: {
+  topBar: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  iconButton: {
     width: 40, height: 40, borderRadius: 20,
     alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.overlayLight,
   },
