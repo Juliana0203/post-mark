@@ -1,12 +1,59 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
-import { UNKNOWN_LOCATION } from '../constants/location';
-import type { StampItem, StampPatch } from '../types/stamp';
+import type { PostmarkStyle, StampItem, StampPatch } from '../types/stamp';
 
 const STORAGE_KEY = '@postmark_stamps';
+const VALID_STYLES = new Set<PostmarkStyle>(['classic', 'customs', 'airmail']);
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isValidPostmarkStyle(value: unknown): value is PostmarkStyle {
+  return typeof value === 'string' && VALID_STYLES.has(value as PostmarkStyle);
+}
+
+/** Valida en runtime un registro leído desde AsyncStorage para tolerar datos corruptos o antiguos. */
+function isValidStampItem(value: unknown): value is StampItem {
+  if (!isRecord(value)) return false;
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.timestamp !== 'string' ||
+    typeof value.imageUri !== 'string' ||
+    typeof value.isFavorite !== 'boolean'
+  ) {
+    return false;
+  }
+  if (!isRecord(value.location)) return false;
+  const loc = value.location;
+  if (
+    typeof loc.latitude !== 'number' ||
+    !Number.isFinite(loc.latitude) ||
+    typeof loc.longitude !== 'number' ||
+    !Number.isFinite(loc.longitude) ||
+    typeof loc.city !== 'string' ||
+    typeof loc.country !== 'string'
+  ) {
+    return false;
+  }
+  if (value.note !== undefined && typeof value.note !== 'string') return false;
+  if (value.needsGeocoding !== undefined && typeof value.needsGeocoding !== 'boolean') return false;
+  if (value.postmarkStyle !== undefined && !isValidPostmarkStyle(value.postmarkStyle)) return false;
+  return true;
+}
+
+/** Extrae una extensión segura del nombre de archivo de un URI; cae a 'jpg'. */
+function extractImageExtension(uri: string): string {
+  const clean = uri.split(/[?#]/)[0];
+  const fileName = clean.slice(clean.lastIndexOf('/') + 1);
+  const dot = fileName.lastIndexOf('.');
+  if (dot <= 0) return 'jpg';
+  const ext = fileName.slice(dot + 1).toLowerCase();
+  return /^[a-z0-9]{1,5}$/.test(ext) ? ext : 'jpg';
 }
 
 // Las escrituras (leer-modificar-guardar) se encadenan para no pisarse entre sí.
@@ -22,7 +69,7 @@ async function readAll(): Promise<StampItem[]> {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StampItem[]) : [];
+    return Array.isArray(parsed) ? parsed.filter(isValidStampItem) : [];
   } catch {
     return [];
   }
@@ -32,23 +79,16 @@ const writeAll = (stamps: StampItem[]) => AsyncStorage.setItem(STORAGE_KEY, JSON
 
 /** Más recientes primero. */
 export const getAllStamps = (): Promise<StampItem[]> => readAll();
-export const getStamps = getAllStamps;
-
-export async function getStampsByCountry(): Promise<Record<string, StampItem[]>> {
-  const groups: Record<string, StampItem[]> = {};
-  for (const stamp of await readAll()) {
-    const country = stamp.location.country?.trim() || UNKNOWN_LOCATION;
-    (groups[country] ??= []).push(stamp);
-  }
-  return groups;
-}
 
 export function saveStamp(stamp: Omit<StampItem, 'id'>): Promise<StampItem> {
   return serialized(async () => {
+    const docDir = FileSystem.documentDirectory;
+    if (!docDir) throw new Error('El directorio de documentos no está disponible.');
+
     const id = newId();
-    const dir = `${FileSystem.documentDirectory}stamps/`;
+    const dir = `${docDir}stamps/`;
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-    const ext = stamp.imageUri.split('?')[0].split('.').pop() || 'jpg';
+    const ext = extractImageExtension(stamp.imageUri);
     const destination = `${dir}${id}.${ext}`;
     await FileSystem.copyAsync({ from: stamp.imageUri, to: destination });
 

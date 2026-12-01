@@ -13,7 +13,7 @@ import { COLORS } from '../../theme/tokens';
 
 interface Props {
   /** Vista (lienzo de exportación) que se captura. */
-  captureTarget: RefObject<unknown>;
+  captureTarget: RefObject<View | null>;
   /** Tamaño lógico del lienzo; la imagen sale a 3×. */
   size?: CaptureSize;
   /** Se espera antes de capturar (p. ej. confirmar la nota y montar el lienzo). */

@@ -1,7 +1,7 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import { reverseGeocodeStrict } from './locationService';
-import { getAllStamps, updateStamp } from './storageService';
 import { hasRealCoordinates } from '../utils/coordinateFormatter';
+import { NoGeocodeResultsError, reverseGeocodeStrict } from './locationService';
+import { getAllStamps, updateStamp } from './storageService';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -19,8 +19,9 @@ export async function pendingGeocodingCount(): Promise<number> {
 }
 
 /**
- * Resuelve ciudad/país de los registros guardados sin red. Se detiene en el primer fallo
- * (la red sigue caída) y se reintenta en la siguiente reconexión.
+ * Resuelve ciudad/país de los registros guardados sin red.
+ * Si un registro no tiene resultados permanentes, limpia su marca y continúa;
+ * si falla la red, se detiene y reintenta en la siguiente reconexión.
  */
 export async function processGeocodingQueue(): Promise<number> {
   if (running) return 0;
@@ -38,7 +39,11 @@ export async function processGeocodingQueue(): Promise<number> {
         const place = await reverseGeocodeStrict(latitude, longitude);
         await updateStamp(stamp.id, { location: { ...stamp.location, ...place }, needsGeocoding: false });
         updated++;
-      } catch {
+      } catch (error) {
+        if (error instanceof NoGeocodeResultsError) {
+          await updateStamp(stamp.id, { needsGeocoding: false });
+          continue;
+        }
         break;
       }
     }

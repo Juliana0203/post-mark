@@ -1,12 +1,12 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
 type SoundName = 'thud' | 'rustle' | 'click';
 
-const SOURCES: Record<SoundName, number> = {
-  thud: require('../../assets/sounds/stamp-thud.wav') as number,
-  rustle: require('../../assets/sounds/paper-rustle.wav') as number,
-  click: require('../../assets/sounds/shutter-click.wav') as number,
+const SOURCES: Record<SoundName, AudioSource> = {
+  thud: require('../../assets/sounds/stamp-thud.wav'),
+  rustle: require('../../assets/sounds/paper-rustle.wav'),
+  click: require('../../assets/sounds/shutter-click.wav'),
 };
 const VOLUME: Record<SoundName, number> = { thud: 1, rustle: 0.7, click: 0.6 };
 
@@ -29,16 +29,15 @@ function getPlayer(name: SoundName): AudioPlayer {
   return player;
 }
 
-function play(name: SoundName): void {
-  void configure().then(() => {
-    try {
-      const player = getPlayer(name);
-      void player.seekTo(0);
-      player.play();
-    } catch {
-      // Un fallo de audio nunca debe romper la interacción.
-    }
-  });
+async function play(name: SoundName): Promise<void> {
+  await configure();
+  try {
+    const player = getPlayer(name);
+    await player.seekTo(0);
+    player.play();
+  } catch {
+    // Un fallo de audio nunca debe romper la interacción.
+  }
 }
 
 const haptic = (style: Haptics.ImpactFeedbackStyle) => Haptics.impactAsync(style).catch(() => undefined);
@@ -54,17 +53,32 @@ export function preloadSounds(): void {
   });
 }
 
+/** Libera los reproductores cacheados en memoria. */
+export function releaseSounds(): void {
+  for (const name of Object.keys(players) as SoundName[]) {
+    const player = players[name];
+    if (player) {
+      try {
+        player.remove();
+      } catch {
+        // Ignora errores al liberar.
+      }
+      delete players[name];
+    }
+  }
+}
+
 export function playStampThud(): void {
-  play('thud');
+  void play('thud');
   void haptic(Haptics.ImpactFeedbackStyle.Heavy);
 }
 
 export function playPaperRustle(): void {
-  play('rustle');
+  void play('rustle');
   void haptic(Haptics.ImpactFeedbackStyle.Light);
 }
 
 export function playShutterClick(): void {
-  play('click');
+  void play('click');
   void haptic(Haptics.ImpactFeedbackStyle.Medium);
 }

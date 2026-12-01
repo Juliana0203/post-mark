@@ -8,9 +8,9 @@ import { StampPreviewModal } from '../components/StampPreviewModal';
 import { EMPTY_LOCATION } from '../constants/location';
 import { getCurrentStampLocation, requestLocationPermission, reverseGeocode } from '../services/locationService';
 import { playShutterClick, preloadSounds } from '../services/soundService';
-import { getStamps } from '../services/storageService';
+import { getAllStamps } from '../services/storageService';
 import { COLORS, FONTS } from '../theme/tokens';
-import type { PendingCapture, StampItem, StampLocation } from '../types/stamp';
+import type { PendingCapture, StampItem } from '../types/stamp';
 
 interface Props {
   /** Se llama tras coleccionar una estampilla (p. ej. para llevar al pasaporte). */
@@ -30,7 +30,7 @@ export function CameraScreen({ onCollected }: Props) {
   useEffect(() => {
     preloadSounds();
     requestLocationPermission().then(setLocationGranted).catch(() => setLocationGranted(false));
-    getStamps().then((s) => setCount(s.length)).catch(() => undefined);
+    getAllStamps().then((s) => setCount(s.length)).catch(() => undefined);
   }, []);
 
   // Indicador de ciudad en vivo
@@ -67,12 +67,18 @@ export function CameraScreen({ onCollected }: Props) {
       const locationPromise = locationGranted ? getCurrentStampLocation() : Promise.reject(new Error('sin permiso'));
       const [photo, location] = await Promise.all([photoPromise, locationPromise.catch(() => null)]);
       if (!photo?.uri) throw new Error('Sin imagen');
-      const { needsGeocoding, ...place } = location ?? { needsGeocoding: false };
+      let resolvedLocation = EMPTY_LOCATION;
+      let needsGeocoding = false;
+      if (location) {
+        const { needsGeocoding: pendingGeocode, ...place } = location;
+        resolvedLocation = place;
+        needsGeocoding = pendingGeocode;
+      }
       setPending({
         imageUri: photo.uri,
         timestamp: new Date().toISOString(),
         needsGeocoding,
-        location: location ? (place as StampLocation) : EMPTY_LOCATION,
+        location: resolvedLocation,
       });
     } catch {
       Alert.alert('Error', 'No se pudo capturar la foto.');
