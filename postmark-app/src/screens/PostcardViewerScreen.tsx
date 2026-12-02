@@ -1,14 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EXPORT_HEIGHT, EXPORT_WIDTH, ExportPostcardCanvas } from '../components/postcards/ExportPostcardCanvas';
+import { ExportModal } from '../components/export/ExportModal';
 import type { AudioCapsuleUpdate } from '../components/postcards/InkAudioWaveform';
 import { InteractivePostcard, type InteractivePostcardHandle } from '../components/postcards/InteractivePostcard';
-import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
 import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
 import { useStamps } from '../context/StampsContext';
 import { deleteAudioCapsule } from '../services/audioCapsuleService';
@@ -22,14 +20,11 @@ interface Props {
   onDraftChange?: (patch: StampPatch) => void;
 }
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
   const { width } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const { patchStamp } = useStamps();
   const postcard = useRef<InteractivePostcardHandle>(null);
-  const exportRef = useRef<View>(null);
   const [note, setNote] = useState(stamp.note ?? '');
   const [postmarkStyle, setPostmarkStyle] = useState<PostmarkStyle>(stamp.postmarkStyle ?? 'classic');
   const [isFavorite, setIsFavorite] = useState(stamp.isFavorite);
@@ -38,14 +33,7 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     audioDurationMs: stamp.audioDurationMs,
     waveformSamples: stamp.waveformSamples,
   });
-  const [toast, setToast] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const onNoteCommit = useCallback(
     (value: string) => {
@@ -87,16 +75,10 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     else onDraftChange?.({ isFavorite: next });
   }, [isFavorite, onDraftChange, patchStamp, stamp.id]);
 
-  // Cierra el teclado (confirma la nota), monta el lienzo bajo demanda y espera a que pinte.
-  const beforeCapture = useCallback(async () => {
+  const openExportStudio = useCallback(() => {
     Keyboard.dismiss();
-    await sleep(120);
-    setExporting(true);
-    await sleep(250);
-  }, []);
-
-  const afterCapture = useCallback(() => {
-    setExporting(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    setExportOpen(true);
   }, []);
 
   const currentStamp = { ...stamp, note, postmarkStyle, isFavorite, ...audio };
@@ -143,31 +125,23 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
           </Pressable>
         </View>
 
-        <PostcardActionsBar
-          captureTarget={exportRef}
-          size={{ width: EXPORT_WIDTH, height: EXPORT_HEIGHT }}
-          beforeCapture={beforeCapture}
-          afterCapture={afterCapture}
-          onToast={setToast}
-        />
+        <Pressable
+          style={styles.exportButton}
+          onPress={openExportStudio}
+          accessibilityRole="button"
+          accessibilityLabel="Compartir o imprimir postal"
+        >
+          <Ionicons name="share-outline" size={18} color={COLORS.paperLightOnDark} />
+          <Text style={styles.exportButtonText}>Compartir / Imprimir</Text>
+          <Ionicons name="print-outline" size={17} color={COLORS.paperHintOnDark} />
+        </Pressable>
 
         <View style={styles.pill}>
           <Text style={styles.pillText}>Inclina tu teléfono para explorar el brillo • Desliza para voltear</Text>
         </View>
       </View>
 
-      {toast ? (
-        <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.toast, { bottom: bottom + 116 }]}>
-          <Text style={styles.toastText}>{toast}</Text>
-        </Animated.View>
-      ) : null}
-
-      {/* Fuera de pantalla: montado bajo demanda solo durante la captura. */}
-      {exporting ? (
-        <View pointerEvents="none" style={styles.offscreen}>
-          <ExportPostcardCanvas ref={exportRef} stamp={currentStamp} />
-        </View>
-      ) : null}
+      <ExportModal visible={exportOpen} stamp={currentStamp} onClose={() => setExportOpen(false)} />
     </GestureHandlerRootView>
   );
 }
@@ -186,15 +160,25 @@ const styles = StyleSheet.create({
     width: 50, height: 50, borderRadius: 25,
     alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.overlayLightMid,
   },
+  exportButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+    borderRadius: 22,
+    backgroundColor: COLORS.overlayLightStrong,
+  },
+  exportButtonText: {
+    color: COLORS.paperLightOnDark,
+    fontWeight: '600',
+    fontSize: 13.5,
+  },
   pill: {
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 16, backgroundColor: COLORS.overlayLightSubtle, maxWidth: '96%',
   },
   pillText: { color: COLORS.paperHintOnDark, fontSize: 11, textAlign: 'center' },
-  toast: {
-    position: 'absolute', alignSelf: 'center', backgroundColor: COLORS.overlayToast,
-    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20,
-  },
-  toastText: { color: COLORS.ink, fontWeight: '600', fontSize: 13 },
-  offscreen: { position: 'absolute', left: -5000, top: 0 },
 });

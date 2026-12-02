@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+import { EXPORT_PIXEL_RATIO } from '../utils/exportSpecs';
 
 export type SaveResult = 'saved' | 'denied' | 'error';
 
@@ -15,12 +16,12 @@ export interface CaptureSize {
 /**
  * Captura la vista referenciada como PNG temporal y devuelve su URI local.
  * Con `size` (puntos lógicos) la salida mide `size × pixelRatio` px, sin depender de la pantalla;
- * sin `size` se usa la resolución nativa del dispositivo.
+ * por defecto usa `pixelRatio = 3` para garantizar nitidez de imprenta (~300 DPI).
  */
 export async function captureViewAsImage(
   viewRef: RefObject<View | null>,
   size?: CaptureSize,
-  pixelRatio = 3,
+  pixelRatio = EXPORT_PIXEL_RATIO,
 ): Promise<string> {
   if (!viewRef.current) throw new Error('La vista a exportar no está disponible.');
   return captureRef(viewRef, {
@@ -32,23 +33,30 @@ export async function captureViewAsImage(
 }
 
 /** Abre la hoja nativa de compartir. Devuelve false si el dispositivo no la soporta. */
-export async function sharePostcardImage(imageUri: string): Promise<boolean> {
+export async function sharePostcardImage(imageUri: string, dialogTitle = 'Compartir PostMark'): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(imageUri, { mimeType: 'image/png', dialogTitle: 'Compartir Postal', UTI: 'public.png' });
+  await Sharing.shareAsync(imageUri, { mimeType: 'image/png', dialogTitle, UTI: 'public.png' });
   return true;
 }
 
-/** Guarda en el carrete; solo pide permiso de escritura. */
-export async function saveToPhotoLibrary(imageUri: string): Promise<SaveResult> {
+/** Guarda una o más imágenes en el carrete en máxima calidad solicitando permiso una sola vez. */
+export async function saveImagesToPhotoLibrary(imageUris: string[]): Promise<SaveResult> {
+  if (imageUris.length === 0) return 'error';
   try {
     const permission = await MediaLibrary.requestPermissionsAsync(true);
     if (!permission.granted) return 'denied';
-    await MediaLibrary.createAssetAsync(imageUri);
+    for (const uri of imageUris) {
+      await MediaLibrary.createAssetAsync(uri);
+    }
     return 'saved';
   } catch {
     return 'error';
   }
 }
+
+/** Guarda una imagen en el carrete; solo pide permiso de escritura. */
+export const saveToPhotoLibrary = (imageUri: string): Promise<SaveResult> =>
+  saveImagesToPhotoLibrary([imageUri]);
 
 export const discardTempImage = (uri: string): Promise<void> =>
   FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);

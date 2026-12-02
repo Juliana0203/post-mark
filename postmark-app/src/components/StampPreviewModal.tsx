@@ -12,6 +12,7 @@ import type { DraftStamp, PendingCapture, PostmarkStyle, StampItem, StampPatch }
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
 import type { AudioCapsuleUpdate } from './postcards/InkAudioWaveform';
+import { ExportModal } from './export/ExportModal';
 import { PostcardCard } from './postcards/PostcardCard';
 import { StampRevealAnimation } from './stamps/StampRevealAnimation';
 import { VintagePostmarkVariant } from './stamps/VintagePostmarkVariants';
@@ -44,6 +45,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>('stamp');
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [draftNote, setDraftNote] = useState(capture.note ?? '');
   const [draftStyle, setDraftStyle] = useState<PostmarkStyle>(capture.postmarkStyle ?? 'classic');
@@ -176,6 +178,17 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
         <Text style={styles.meta}>{formatPostalDate(capture.timestamp)} · {coordinates}</Text>
         {capture.weather ? <Text style={styles.weatherMeta}>{formatWeatherTag(capture.weather)}</Text> : null}
       </View>
+      <Pressable
+        style={styles.shareLink}
+        onPress={() => setExportOpen(true)}
+        disabled={saving}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel="Compartir o imprimir"
+      >
+        <Ionicons name="share-outline" size={15} color={COLORS.inkDark} />
+        <Text style={styles.shareLinkText}>Compartir / Imprimir</Text>
+      </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={styles.actions}>
         <Pressable style={[styles.button, styles.secondary]} onPress={handleDiscard} disabled={saving}>
@@ -187,6 +200,13 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
           <Text style={styles.primaryText}>Coleccionar</Text>
         </Pressable>
       </View>
+
+      <ExportModal
+        visible={exportOpen}
+        stamp={draftStamp}
+        initialFormat={mode === 'stamp' ? 'stamp' : 'social'}
+        onClose={() => setExportOpen(false)}
+      />
     </View>
   );
 }
@@ -236,8 +256,21 @@ const styles = StyleSheet.create({
     color: COLORS.inkPostmark,
     opacity: 0.82,
   },
+  shareLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.borderExport,
+    backgroundColor: COLORS.paperStamp,
+  },
+  shareLinkText: { color: COLORS.inkDark, fontSize: 12.5, fontWeight: '600' },
   error: { color: COLORS.crimson, marginTop: 16, textAlign: 'center' },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 32 },
+  actions: { flexDirection: 'row', gap: 12, marginTop: 20 },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingHorizontal: 22, paddingVertical: 14, borderRadius: 28, minWidth: 140,
