@@ -128,17 +128,25 @@ describe('storageService', () => {
     await expect(saveStamp(sampleInput)).rejects.toThrow('directorio de documentos');
   });
 
-  it('actualiza y elimina estampilla borrando imagen y miniatura', async () => {
-    const saved = await saveStamp(sampleInput);
+  it('actualiza y elimina estampilla borrando imagen, miniatura y cápsula de audio', async () => {
+    const saved = await saveStamp({
+      ...sampleInput,
+      audioUri: 'file:///docs/audio/capsule-1.m4a',
+      audioDurationMs: 8500,
+      waveformSamples: [0.2, 0.6, 0.9],
+    });
     await updateStamp(saved.id, { isFavorite: true, note: 'Recuerdo' });
 
     const [updated] = await getAllStamps();
     expect(updated.isFavorite).toBe(true);
     expect(updated.note).toBe('Recuerdo');
+    expect(updated.audioUri).toBe('file:///docs/audio/capsule-1.m4a');
+    expect(updated.waveformSamples).toEqual([0.2, 0.6, 0.9]);
 
     await deleteStamp(saved.id);
     expect(await getAllStamps()).toEqual([]);
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(saved.imageUri, { idempotent: true });
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(saved.thumbnailUri, { idempotent: true });
+    expect(FileSystem.deleteAsync).toHaveBeenCalledWith('file:///docs/audio/capsule-1.m4a', { idempotent: true });
   });
 });

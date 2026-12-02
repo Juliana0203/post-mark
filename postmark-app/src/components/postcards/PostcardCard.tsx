@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import type { DraftStamp } from '../../types/stamp';
+import type { AudioCapsuleUpdate } from './InkAudioWaveform';
 import { PostcardBack } from './PostcardBack';
 import { PostcardFront, POSTCARD_ASPECT } from './PostcardFront';
 
 interface Props {
   stamp: DraftStamp;
   width: number;
+  onAudioChange?: (audio: AudioCapsuleUpdate) => void;
 }
 
 const SPRING = { damping: 15, stiffness: 120 };
 
-export function PostcardCard({ stamp, width }: Props) {
+export function PostcardCard({ stamp, width, onAudioChange }: Props) {
   const rotation = useSharedValue(0);
   const [flipped, setFlipped] = useState(false);
   const [scratchMode, setScratchMode] = useState(false);
@@ -44,6 +46,8 @@ export function PostcardCard({ stamp, width }: Props) {
           width={width}
           editable={false}
           allowScratch
+          allowAudio={Boolean(onAudioChange)}
+          onAudioChange={onAudioChange}
           onScratchModeChange={setScratchMode}
         />
       </Animated.View>

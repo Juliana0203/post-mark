@@ -58,6 +58,20 @@ function isValidStampItem(value: unknown): value is StampItem {
   if (value.needsGeocoding !== undefined && typeof value.needsGeocoding !== 'boolean') return false;
   if (value.postmarkStyle !== undefined && !isValidPostmarkStyle(value.postmarkStyle)) return false;
   if (value.weather !== undefined && !isValidWeather(value.weather)) return false;
+  if (value.audioUri !== undefined && typeof value.audioUri !== 'string') return false;
+  if (
+    value.audioDurationMs !== undefined &&
+    (typeof value.audioDurationMs !== 'number' || !Number.isFinite(value.audioDurationMs) || value.audioDurationMs < 0)
+  ) {
+    return false;
+  }
+  if (
+    value.waveformSamples !== undefined &&
+    (!Array.isArray(value.waveformSamples) ||
+      value.waveformSamples.some((sample) => typeof sample !== 'number' || !Number.isFinite(sample)))
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -160,6 +174,9 @@ export function deleteStamp(id: string): Promise<void> {
       await FileSystem.deleteAsync(target.imageUri, { idempotent: true }).catch(() => undefined);
       if (target.thumbnailUri) {
         await FileSystem.deleteAsync(target.thumbnailUri, { idempotent: true }).catch(() => undefined);
+      }
+      if (target.audioUri) {
+        await FileSystem.deleteAsync(target.audioUri, { idempotent: true }).catch(() => undefined);
       }
     }
   });

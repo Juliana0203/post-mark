@@ -35,11 +35,20 @@ export interface StampItem {
   postmarkStyle?: PostmarkStyle;
   /** Clima en tiempo real capturado al momento de tomar la foto. */
   weather?: StampWeather;
+  /** URI local persistente (.m4a) de la cápsula de voz o sonido ambiental. */
+  audioUri?: string;
+  /** Duración en milisegundos de la cápsula de audio (máx. 15 s). */
+  audioDurationMs?: number;
+  /** Muestras normalizadas (0.1..1.0) para renderizar la onda sonora impresa en tinta. */
+  waveformSamples?: number[];
 }
 
 /** Campos actualizables de una estampilla ya guardada. */
 export type StampPatch = Partial<
-  Pick<StampItem, 'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding' | 'weather'>
+  Pick<
+    StampItem,
+    'note' | 'isFavorite' | 'postmarkStyle' | 'location' | 'needsGeocoding' | 'weather' | 'audioUri' | 'audioDurationMs' | 'waveformSamples'
+  >
 >;
 
 /** Estampilla persistida o borrador en vista previa (aún sin `id`). */

@@ -6,10 +6,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EXPORT_HEIGHT, EXPORT_WIDTH, ExportPostcardCanvas } from '../components/postcards/ExportPostcardCanvas';
+import type { AudioCapsuleUpdate } from '../components/postcards/InkAudioWaveform';
 import { InteractivePostcard, type InteractivePostcardHandle } from '../components/postcards/InteractivePostcard';
 import { PostcardActionsBar } from '../components/postcards/PostcardActionsBar';
 import { PostmarkStylePicker } from '../components/stamps/VintagePostmarkVariants';
 import { useStamps } from '../context/StampsContext';
+import { deleteAudioCapsule } from '../services/audioCapsuleService';
 import { COLORS } from '../theme/tokens';
 import type { DraftStamp, PostmarkStyle, StampPatch } from '../types/stamp';
 
@@ -31,6 +33,11 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
   const [note, setNote] = useState(stamp.note ?? '');
   const [postmarkStyle, setPostmarkStyle] = useState<PostmarkStyle>(stamp.postmarkStyle ?? 'classic');
   const [isFavorite, setIsFavorite] = useState(stamp.isFavorite);
+  const [audio, setAudio] = useState<AudioCapsuleUpdate>({
+    audioUri: stamp.audioUri,
+    audioDurationMs: stamp.audioDurationMs,
+    waveformSamples: stamp.waveformSamples,
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -58,6 +65,20 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     [onDraftChange, patchStamp, stamp.id],
   );
 
+  const onAudioChange = useCallback(
+    (next: AudioCapsuleUpdate) => {
+      setAudio((prev) => {
+        if (prev.audioUri && prev.audioUri !== next.audioUri) {
+          void deleteAudioCapsule(prev.audioUri);
+        }
+        return next;
+      });
+      if (stamp.id) void patchStamp(stamp.id, next).catch(() => undefined);
+      else onDraftChange?.(next);
+    },
+    [onDraftChange, patchStamp, stamp.id],
+  );
+
   const toggleFavorite = useCallback(() => {
     const next = !isFavorite;
     setIsFavorite(next);
@@ -78,7 +99,7 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
     setExporting(false);
   }, []);
 
-  const currentStamp = { ...stamp, note, postmarkStyle, isFavorite };
+  const currentStamp = { ...stamp, note, postmarkStyle, isFavorite, ...audio };
   const cardWidth = Math.min(width * 0.92, 460);
 
   return (
@@ -110,6 +131,7 @@ export function PostcardViewerScreen({ stamp, onClose, onDraftChange }: Props) {
           width={cardWidth}
           tapToFlip={false}
           onNoteCommit={onNoteCommit}
+          onAudioChange={onAudioChange}
         />
         <PostmarkStylePicker value={postmarkStyle} onChange={onStyleChange} />
       </View>

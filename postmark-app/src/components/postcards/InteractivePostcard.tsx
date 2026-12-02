@@ -13,6 +13,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDeviceTilt } from '../../hooks/useDeviceTilt';
 import { playPaperRustle } from '../../services/soundService';
 import type { DraftStamp } from '../../types/stamp';
+import type { AudioCapsuleUpdate } from './InkAudioWaveform';
 import { PostcardBack } from './PostcardBack';
 import { PostcardFront, POSTCARD_ASPECT } from './PostcardFront';
 import { PostcardSheenOverlay } from './PostcardSheenOverlay';
@@ -28,13 +29,14 @@ interface Props {
   active?: boolean;
   tapToFlip?: boolean;
   onNoteCommit?: (note: string) => void;
+  onAudioChange?: (audio: AudioCapsuleUpdate) => void;
 }
 
 const SPRING = { damping: 14, stiffness: 90 };
 const medium = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 
 export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(function InteractivePostcard(
-  { stamp, width, active = true, tapToFlip = true, onNoteCommit },
+  { stamp, width, active = true, tapToFlip = true, onNoteCommit, onAudioChange },
   ref,
 ) {
   const height = width / POSTCARD_ASPECT;
@@ -160,6 +162,7 @@ export const InteractivePostcard = forwardRef<InteractivePostcardHandle, Props>(
             width={width}
             inkPlayKey={inkKey}
             onNoteCommit={onNoteCommit}
+            onAudioChange={onAudioChange}
             allowScratch
             onScratchModeChange={setScratchMode}
             tilt={tilt}

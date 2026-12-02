@@ -4,12 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useStamps } from '../context/StampsContext';
+import { deleteAudioCapsule } from '../services/audioCapsuleService';
 import { discardTempImage } from '../services/shareService';
 import { formatWeatherTag } from '../services/weatherService';
 import { COLORS, FONTS } from '../theme/tokens';
 import type { DraftStamp, PendingCapture, PostmarkStyle, StampItem, StampPatch } from '../types/stamp';
 import { postalCoordinates } from '../utils/coordinateFormatter';
 import { formatPostalDate } from '../utils/dateFormatter';
+import type { AudioCapsuleUpdate } from './postcards/InkAudioWaveform';
 import { PostcardCard } from './postcards/PostcardCard';
 import { StampRevealAnimation } from './stamps/StampRevealAnimation';
 import { VintagePostmarkVariant } from './stamps/VintagePostmarkVariants';
@@ -46,17 +48,39 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
   const [draftNote, setDraftNote] = useState(capture.note ?? '');
   const [draftStyle, setDraftStyle] = useState<PostmarkStyle>(capture.postmarkStyle ?? 'classic');
   const [draftFavorite, setDraftFavorite] = useState(false);
+  const [draftAudio, setDraftAudio] = useState<AudioCapsuleUpdate>({
+    audioUri: capture.audioUri,
+    audioDurationMs: capture.audioDurationMs,
+    waveformSamples: capture.waveformSamples,
+  });
   const { width: screenWidth } = useWindowDimensions();
+
+  const handleAudioChange = (next: AudioCapsuleUpdate) => {
+    setDraftAudio((prev) => {
+      if (prev.audioUri && prev.audioUri !== next.audioUri) {
+        void deleteAudioCapsule(prev.audioUri);
+      }
+      return next;
+    });
+  };
 
   const handleDraftChange = (patch: StampPatch) => {
     if (patch.note !== undefined) setDraftNote(patch.note);
     if (patch.postmarkStyle !== undefined) setDraftStyle(patch.postmarkStyle);
     if (patch.isFavorite !== undefined) setDraftFavorite(patch.isFavorite);
+    if ('audioUri' in patch || 'audioDurationMs' in patch || 'waveformSamples' in patch) {
+      handleAudioChange({
+        audioUri: patch.audioUri,
+        audioDurationMs: patch.audioDurationMs,
+        waveformSamples: patch.waveformSamples,
+      });
+    }
   };
 
   const handleDiscard = () => {
     if (saving) return;
     void discardTempImage(capture.imageUri);
+    if (draftAudio.audioUri) void deleteAudioCapsule(draftAudio.audioUri);
     onDiscard();
   };
 
@@ -71,6 +95,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
         note: draftNote.trim() ? draftNote : undefined,
         postmarkStyle: draftStyle,
         isFavorite: draftFavorite,
+        ...draftAudio,
       });
       onSaved(item);
     } catch {
@@ -91,6 +116,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
     note: draftNote || undefined,
     postmarkStyle: draftStyle,
     isFavorite: draftFavorite,
+    ...draftAudio,
   };
 
   if (viewerOpen && renderViewer) {
@@ -135,7 +161,7 @@ function StampPreviewContent({ capture, onDiscard, onSaved, renderViewer }: Cont
           />
         ) : (
           <>
-            <PostcardCard stamp={draftStamp} width={screenWidth * 0.9} />
+            <PostcardCard stamp={draftStamp} width={screenWidth * 0.9} onAudioChange={handleAudioChange} />
             {renderViewer ? (
               <Pressable style={styles.viewerButton} onPress={() => setViewerOpen(true)}>
                 <Ionicons name="expand-outline" size={16} color={COLORS.ink} />

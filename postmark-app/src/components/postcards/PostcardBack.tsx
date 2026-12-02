@@ -13,6 +13,7 @@ import { ParallaxStampCard } from '../stamps/ParallaxStampCard';
 import { StampCard } from '../stamps/StampCard';
 import { AirMailBorder, VintagePostmarkVariant } from '../stamps/VintagePostmarkVariants';
 import { POSTCARD_ASPECT } from './PostcardFront';
+import { InkAudioWaveform, type AudioCapsuleUpdate } from './InkAudioWaveform';
 import { ScratchRevealCard } from './ScratchRevealCard';
 
 interface Props {
@@ -22,10 +23,14 @@ interface Props {
   inkPlayKey?: number;
   /** Se llama al terminar de editar la nota (blur o al desmontar con cambios). */
   onNoteCommit?: (note: string) => void;
+  /** Se llama al grabar o eliminar la cápsula de voz en el reverso. */
+  onAudioChange?: (audio: AudioCapsuleUpdate) => void;
   /** false para la exportación: la nota se muestra sin cursor ni teclado. */
   editable?: boolean;
   /** Muestra el interruptor del modo "Postal Misteriosa" raspable (false en exportación PNG). */
   allowScratch?: boolean;
+  /** Permite grabar/editar audio (en exportación PNG es false pero se imprime la onda si existe). */
+  allowAudio?: boolean;
   /** Notifica al contenedor cuando la capa raspable está activa para evitar volteos accidentales. */
   onScratchModeChange?: (active: boolean) => void;
   /** Inclinación compartida desde InteractivePostcard para dar profundidad 2.5D a la estampilla. */
@@ -37,8 +42,10 @@ export function PostcardBack({
   width,
   inkPlayKey,
   onNoteCommit,
+  onAudioChange,
   editable = true,
   allowScratch = editable,
+  allowAudio = editable,
   onScratchModeChange,
   tilt,
 }: Props) {
@@ -154,12 +161,22 @@ export function PostcardBack({
               accessibilityLabel="Ocultar mensaje con tinta raspable"
             >
               <Ionicons name="sparkles-outline" size={controlFontSize + 2} color={COLORS.inkSecondary} />
-              <Text style={[styles.scratchText, { fontSize: controlFontSize }]} numberOfLines={2}>
+              <Text style={[styles.scratchText, { fontSize: controlFontSize }]} numberOfLines={1}>
                 Ocultar mensaje con tinta raspable
               </Text>
             </Pressable>
           )
         ) : null}
+        <View style={styles.audioSlot}>
+          <InkAudioWaveform
+            audioUri={stamp.audioUri}
+            durationMs={stamp.audioDurationMs}
+            waveformSamples={stamp.waveformSamples}
+            editable={allowAudio}
+            postcardWidth={width}
+            onAudioChange={onAudioChange}
+          />
+        </View>
       </View>
       <View style={[styles.divider, { top: pad, bottom: pad }]} />
       <View style={styles.right}>
@@ -239,9 +256,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    marginTop: 6,
+    marginTop: 5,
     paddingHorizontal: 7,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.borderExport,
@@ -252,14 +269,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 6,
+    marginTop: 5,
   },
   scratchPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.borderExport,
@@ -269,6 +286,9 @@ const styles = StyleSheet.create({
     color: COLORS.inkSecondary,
     fontWeight: '600',
     flexShrink: 1,
+  },
+  audioSlot: {
+    marginTop: 5,
   },
   divider: { position: 'absolute', left: '50%', width: 1, backgroundColor: COLORS.border },
   right: { flex: 1, paddingLeft: 10, justifyContent: 'space-between' },
